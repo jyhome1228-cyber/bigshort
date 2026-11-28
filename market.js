@@ -16,13 +16,13 @@ let reg=regime[e.regime]||regime[0],global=normal(rng)*.00018;
 for(const m of ['KR','US','COM'])e.markets[m]=.78*(e.markets[m]||0)+normal(rng)*.00013+global*.25;
 for(const b of bases)if(!(b[3] in e.sectors))e.sectors[b[3]]=0;
 for(const k of Object.keys(e.sectors))e.sectors[k]=.82*e.sectors[k]+normal(rng)*.00014;
-let returns={},active={},events=root.ThehanEconomy?root.ThehanEconomy.advance(state,bases,now,rng):[],groups={};const update=(a,p,volume)=>{a.p=p;a.history.push(p);if(a.history.length>160)a.history.splice(0,a.history.length-160);a.volume+=volume};
+let returns={},active={},events=root.ThehanEconomy?root.ThehanEconomy.advance(state,bases,now,rng):[],groups={};if(root.ThehanCorporate)events.push(...root.ThehanCorporate.advance(state,bases,now,rng));const update=(a,p,volume)=>{a.p=p;a.history.push(p);if(a.history.length>160)a.history.splice(0,a.history.length-160);a.volume+=volume};
 for(const b of bases){let [market,id,name,sector]=b,a=state.assets[id];if(market==='ETF')continue;let pr=profile(b);a.fair??=a.p;a.momentum??=0;a.flow??=0;a.eventPressure??=0;a.initial??=a.p;
 if(!session(market,now)){returns[id]=0;continue}active[id]=true;
-let shock=root.ThehanEconomy?root.ThehanEconomy.consume(state,id):0;if(shock){a.eventPressure+=shock*.12;a.fair=Math.max(1,a.fair*(1+shock*.5))}
+let shock=root.ThehanEconomy?root.ThehanEconomy.consume(state,id):0;shock+=root.ThehanCorporate?root.ThehanCorporate.consume(state,id):0;if(shock){a.eventPressure+=shock*.12;a.fair=Math.max(1,a.fair*(1+shock*.5))}
 a.fair=Math.max(1,a.fair*Math.exp(pr.growth*.000012+normal(rng)*.000045));
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
-if(rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'가상 시장 소식이에요. 투자심리와 기업가치에 영향을 줄 수 있어요.'})}
+if((market==='COM'||!root.ThehanCorporate)&&rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'가상 시장 소식이에요. 투자심리와 기업가치에 영향을 줄 수 있어요.'})}
 let r=reg.drift*pr.beta+global*pr.beta+e.markets[market]*.45+e.sectors[sector]*.55+normal(rng)*.00065*pr.vol*reg.vol+a.momentum*.13+a.flow*.00013+clamp(Math.log(a.fair/a.p)*.0003,-.0007,.0007)+a.eventPressure;
 if(rng()<.000025)r+=normal(rng)*.009*pr.vol;
 r=clamp(r,-.045,.045);let old=a.p,p=Math.max(1,old*Math.exp(r));a.momentum=p/old-1;a.short=clamp((a.short||0)+normal(rng)*.025-a.momentum*6,0,60);update(a,p,Math.round((30+rng()*180)*pr.vol*(1+Math.abs(r)*140)));returns[id]=p/old-1;
