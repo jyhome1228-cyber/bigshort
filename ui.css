@@ -110,3 +110,6 @@ button.active{background:var(--action);color:#fff}
 @media(max-width:360px){.panel{padding:12px}.mobile-stock-row .brandicon{width:28px;height:28px;flex-basis:28px}}
 
 .archive-shortcuts{display:flex;flex-wrap:wrap;gap:8px}.archive-shortcuts button{padding:8px 12px;border-radius:8px;border:1px solid var(--line)}
+
+/* R13-17 responsive IPO and financial controls */
+.ipo-identity{display:flex;align-items:center;gap:10px;min-width:0}.ipo-identity>div{min-width:0}.ipo-identity small{display:block}.ipo-state{white-space:nowrap}.ipo-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.ipo-dates>div{display:grid;gap:4px;background:var(--surface-raised);border:1px solid var(--line);padding:10px;border-radius:8px}.ipo-dates b{font-size:15px}.ipo-dates small{overflow-wrap:anywhere}.ipo-card .tabs{align-items:center}.detail-tabbar,.alert-filters{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.detail-tabbar button,.alert-filters button{flex-shrink:0;white-space:nowrap}.theme-feature,.crisis-banner,.brandfacts>div{min-width:0;overflow-wrap:anywhere}@media(max-width:900px){.trade-workspace{grid-template-columns:minmax(0,1fr)!important}.ipo-card input[id^=ipoQty]{max-width:none;flex:1;min-width:0}.ipo-card [data-ipo]{flex:1}.explore-quick button{min-height:40px}.detail-tabbar{gap:14px}.ipo-dates>div{padding:8px}}
