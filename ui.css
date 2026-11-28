@@ -108,3 +108,5 @@ button.active{background:var(--action);color:#fff}
   .mobile-stock-row .brandicon{width:32px;height:32px;flex-basis:32px}
 }
 @media(max-width:360px){.panel{padding:12px}.mobile-stock-row .brandicon{width:28px;height:28px;flex-basis:28px}}
+
+.archive-shortcuts{display:flex;flex-wrap:wrap;gap:8px}.archive-shortcuts button{padding:8px 12px;border-radius:8px;border:1px solid var(--line)}
