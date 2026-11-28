@@ -1,0 +1,17 @@
+(function(root){
+'use strict';
+const MAINT=.005,SHORTMAINT=.25,DAY=86400000,KST=32400000;
+const day=t=>Math.floor((t+KST)/DAY);
+function borrowed(s,id){return s.positions.filter(p=>p.kind==='borrow'&&p.id===id).reduce((n,p)=>n+p.qty,0)}
+function lending(s,id,shares){let a=s.assets[id],capacity=Math.max(1,Math.floor(shares*.015)),used=borrowed(s,id),rate=.01+Math.min(.09,(a.short||0)/1000);return {capacity,used,available:Math.max(0,capacity-used),rate}}
+function open(s,id,qty,shares,price,now){let l=lending(s,id,shares),margin=qty*price;if(!Number.isSafeInteger(qty)||qty<=0||qty>l.available||!Number.isFinite(margin)||margin>s.cash||price<=0)return false;s.cash-=margin;s.positions.push({id,kind:'borrow',qty,entry:price,margin,rate:l.rate,fees:0,feeDay:day(now)});return true}
+function accrue(p,price,now){if(p.kind!=='borrow')return;let d=day(now),n=Math.max(0,d-p.feeDay);if(n){p.fees=(p.fees||0)+p.qty*price*p.rate*n;p.feeDay=d}}
+function pnl(p,price){if(p.kind==='borrow')return p.qty*(p.entry-price)-(p.fees||0);if(p.kind==='margin')return p.margin*p.lev*p.direction*(price/p.entry-1);return p.qty*(price-p.entry)}
+function value(p,price){return p.kind==='spot'?p.qty*price:Math.max(0,p.margin+pnl(p,price))}
+function maintenance(p,price){return p.kind==='borrow'?p.qty*price*SHORTMAINT:p.kind==='margin'?p.margin*p.lev*price/p.entry*MAINT:0}
+function liquidation(p){if(p.kind==='borrow')return Math.max(0,(p.margin+p.qty*p.entry-(p.fees||0))/(p.qty*(1+SHORTMAINT)));if(p.kind!=='margin')return null;return p.direction===1?Math.max(0,p.entry*(1-1/p.lev)/(1-MAINT)):p.entry*(1+1/p.lev)/(1+MAINT)}
+function risk(s,now,session,byId){let closed=[];s.positions=s.positions.filter(p=>{if(!['margin','borrow'].includes(p.kind))return true;let price=s.assets[p.id].p;accrue(p,price,now);if(!session(byId(p.id).market)||p.margin+pnl(p,price)>maintenance(p,price))return true;s.cash+=value(p,price);closed.push(p);return false});return closed}
+const sectors={TECH:['AI','소프트웨어','로봇'],SEMI:['반도체'],BIOX:['바이오'],DEFN:['방산'],WORLD:null};
+function basket(bases,id,profile){if(!Object.prototype.hasOwnProperty.call(sectors,id))return [];let ss=sectors[id],rows=bases.filter(b=>(b[0]==='KR'||b[0]==='US')&&(!ss||ss.includes(b[3]))).map(b=>({id:b[1],name:b[2],sector:b[3],weight:Math.sqrt(profile(b).shares)}));let total=rows.reduce((n,b)=>n+b.weight,0);return rows.map(b=>({...b,weight:b.weight/total})).sort((a,b)=>b.weight-a.weight)}
+root.NineRisk={lending,open,accrue,pnl,value,maintenance,liquidation,risk,basket,MAINT,SHORTMAINT};
+})(typeof window==='undefined'?globalThis:window);
