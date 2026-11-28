@@ -2,7 +2,7 @@
 'use strict';
 const DAY=86400000,KST=32400000,day=t=>Math.floor((t+KST)/DAY),RATE=.03,LOW=.04,HIGH=.17;
 function init(s,now){s.deposit??=0;s.loanLow??=0;s.loanHigh??=0;s.bankDay??=day(now);s.bankLog??=[];s.financeLedger??=[];s.dividendDays??={}}
-function log(s,now,type,amount,detail){s.financeLedger.unshift({at:now,type,amount,detail});s.financeLedger=s.financeLedger.slice(0,250);root.NineAlerts?.add(s,'finance',type==='배당금 지급'?'배당금이 들어왔어요':type==='예금 이자'?'예금 이자가 들어왔어요':type==='대출 이자'?'대출 이자가 정산됐어요':type+' 완료',detail+' · '+Math.round(amount).toLocaleString('ko-KR')+'원',now,null,null,'finance')}
+function log(s,now,type,amount,detail){root.NinePersonal?.transaction(s,type,amount);s.financeLedger.unshift({at:now,type,amount,detail});s.financeLedger=s.financeLedger.slice(0,250);root.NineAlerts?.add(s,'finance',type==='배당금 지급'?'배당금이 들어왔어요':type==='예금 이자'?'예금 이자가 들어왔어요':type==='대출 이자'?'대출 이자가 정산됐어요':type+' 완료',detail+' · '+Math.round(amount).toLocaleString('ko-KR')+'원',now,null,null,'finance')}
 function repay(s,n){let v=Math.max(0,Math.min(n,s.loanHigh+s.loanLow)),h=Math.min(v,s.loanHigh);s.loanHigh-=h;s.loanLow-=v-h;return v}
 function offset(s,now){let high=s.loanHigh,low=s.loanLow,n=repay(s,s.deposit);s.deposit-=n;if(n)log(s,now,'자동상환',n,'고금리 '+(high-s.loanHigh).toLocaleString('ko-KR')+'원 · 일반 '+(low-s.loanLow).toLocaleString('ko-KR')+'원');return n}
 function settle(s,now){init(s,now);let d=day(now),changed=false;for(let k=s.bankDay+1;k<=d;k++){let t=k*DAY-KST;offset(s,t);let di=Math.round(s.deposit*RATE),lo=Math.round(s.loanLow*LOW),hi=Math.round(s.loanHigh*HIGH);s.deposit+=di;s.loanLow+=lo;s.loanHigh+=hi;if(di)log(s,t,'예금 이자',di,'게임 일일 3% 복리');if(lo+hi)log(s,t,'대출 이자',lo+hi,'일반 4% · 추가 17%');offset(s,t);s.bankDay=k;changed=true}return changed}
