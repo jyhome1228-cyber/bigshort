@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const variants=id=>[id,...['L2','L3','S1','S2','S3'].map(k=>id+'-'+k)],DAY=86400000;
+const variants=id=>[id,...['L2','L3','L5','S1','S2','S3','S5'].map(k=>id+'-'+k)],DAY=86400000;
 function probabilities(score,extensions=0){let shift=Math.max(-.12,Math.min(.12,(score-55)/200)),full=.15+shift*.4,partial=.25+shift*.6,extend=extensions>=2?0:.20,delist=1-full-partial-extend;return {full,partial,extend,delist}}
 function settle(s,b,now){let id=b[1],p=s.crisis?.active?.[id],v=s.assets[id];if(!p||p.stage!=='review'||!v||v.dead)return null;let ids=variants(id),set=new Set(ids),prices={},previous=v.p;
 for(let k of ids){let a=s.assets[k];if(!a)continue;let l=k===id?1:k.includes('-L')?Number(k.slice(-1)):-Number(k.slice(-1));prices[k]=k===id?0:a.dead?0:Math.max(0,a.p*(1-l))}
