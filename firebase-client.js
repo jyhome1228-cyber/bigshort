@@ -1,7 +1,7 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, sendEmailVerification, browserLocalPersistence, browserSessionPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBh_ywmFYUbg1-G8Ym7MyyAEST3dUFjdhg",authDomain:"ninestock.firebaseapp.com",projectId:"ninestock",storageBucket:"ninestock.firebasestorage.app",messagingSenderId:"904386170418",appId:"1:904386170418:web:3a7103adf7f1b5ed42b62b"};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, sendEmailVerification, browserLocalPersistence, browserSessionPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
+const config={apiKey:"AIzaSyBh_ywmFYUbg1-GBYm7MyyAEST3dUFjdhg",authDomain:"ninestock.firebaseapp.com",projectId:"ninestock",storageBucket:"ninestock.firebasestorage.app",messagingSenderId:"904386170418",appId:"1:904386170418:web:3a7103adf7f1b5ed42b62b"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
 const normalize=n=>n.trim().normalize("NFKC").toLowerCase();
 const valid=n=>/^[\p{L}\p{N}_-]{2,12}$/u.test(n.trim().normalize("NFKC"));
