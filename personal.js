@@ -1,0 +1,8 @@
+(function(root){
+'use strict';
+const LIMIT=1e9,START=1e8,EPS=1;
+function metrics(s){let debt=(s.loanLow||0)+(s.loanHigh||0),positions=(s.positions||[]).reduce((n,p)=>n+root.NineRisk.value(p,s.assets[p.id]?.terminalPrice??s.assets[p.id]?.p??0),0),reserved=(s.orders||[]).filter(o=>o.side==='buy').reduce((n,o)=>n+o.qty*o.limit+(o.reservedFee||0),0)+(root.NineActions?.reserved(s)||0),assets=(s.cash||0)+(s.deposit||0)+positions+reserved;return {debt,assets,net:assets-debt,interest:Math.round((s.loanLow||0)*.04)+Math.round((s.loanHigh||0)*.17),available:Math.max(0,Math.floor((LIMIT-debt)/START)*START),ratio:assets>0?debt/assets:debt>0?Infinity:0}}
+function check(s,now){let m=metrics(s),p=s.personal??={count:0,history:[],peakDebt:0};p.peakDebt=Math.max(p.peakDebt||0,m.debt);if(p.pending)return p.pending;if(p.peakDebt>=LIMIT-EPS&&m.debt>0&&m.assets<=EPS){p.pending={at:now,...m,ratio:null};return p.pending}return null}
+function restart(s,now){let p=s.personal;if(!p?.pending)return false;let r=p.pending;p.count=(p.count||0)+1;p.history=[{at:r.at,debt:r.debt,assets:r.assets,net:r.net},...(p.history||[])].slice(0,30);p.peakDebt=0;delete p.pending;s.cash=START;s.deposit=0;s.loanLow=0;s.loanHigh=0;s.positions=[];s.orders=[];s.watch=[];s.fills=[];s.financeLedger=[];s.bankLog=[];s.bankDay=root.NineBank.day(now);for(let a of Object.values(s.actions?.ipos||{})){a.qty=0;a.allocated=0}for(let k of ['stats','alerts','exitRules','research','account','book','orderbook','tradeLog','transactions'])delete s[k];return true}
+root.NinePersonal={metrics,check,restart,LIMIT,START};
+})(typeof window==='undefined'?globalThis:window);
