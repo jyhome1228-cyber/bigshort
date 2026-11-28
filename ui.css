@@ -118,3 +118,6 @@ button.active{background:var(--action);color:#fff}
 
 /* R15-03 loan applications */
 .loan-launch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.loan-launch button,.loan-submit{min-height:44px}.loan-submit{width:100%;margin-top:12px}#loanDialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto}.loan-summary{background:var(--surface-raised);border:1px solid var(--line);padding:16px;border-radius:8px}.loan-summary strong{display:block;font-size:26px;margin-top:8px}.loan-summary p{margin:6px 0 0}.loan-presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.loan-presets button{flex:1;min-width:75px}.loan-warning{border:1px solid var(--line);border-left:3px solid var(--warning);padding:12px;border-radius:6px}#loanPreview .bookrow{align-items:center;min-height:36px}#loanPreview .bookrow b{white-space:nowrap}
+
+/* R15-04 deposit management */
+.deposit-hero{border:1px solid var(--line);background:var(--surface-raised);padding:16px;border-radius:10px;margin:16px 0}.deposit-hero>strong{display:block;font-size:26px;margin:8px 0;font-variant-numeric:tabular-nums}#depositDialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto}#depositDays{width:100%;margin-bottom:12px}#depositPreview .bookrow{align-items:center;min-height:36px}#depositPreview .bookrow b{white-space:nowrap}#depositAmount{width:100%}
