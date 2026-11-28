@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const H=3600000,MAX=1e12,variants=id=>[id,...['L2','L3','S1','S2','S3'].map(k=>id+'-'+k)];
+const H=3600000,MAX=1e12,variants=id=>[id,...['L2','L3','L5','S1','S2','S3','S5'].map(k=>id+'-'+k)];
 const options={split:[2,5,10],bonus:[1.1,1.3,1.5,2],reverse:[.2,.1,.05],reduction:[.5,.2,.1],issue:[.1,.2,.3,.5]};
 function init(s){return s.capital??={pending:{},history:[],cooldowns:{},seq:0}}
 function publish(s,b,now,title,body,extra){let c=init(s),n={id:b[1],eventId:'CAPITAL:'+ ++c.seq,category:'공식 공시',title:b[2]+' · '+title,body,timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),...extra};c.history.unshift(n);c.history=c.history.slice(0,300);return n}
