@@ -53,3 +53,5 @@ button{font-weight:600}button:active:not(:disabled){transform:translateY(1px)}bu
 /* R11 */ [data-ipo]{min-width:100px}input[id^=ipoQty]{max-width:120px}
 
 .credit-grade{font-size:30px;color:var(--accent)}.credit-row{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0}.credit-row>div{grid-column:1/-1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}.credit-row i{display:block;height:100%;background:var(--accent);border-radius:4px}
+
+.crisis-banner{border:1px solid var(--line);border-left:3px solid var(--warning);border-radius:10px;padding:12px;margin:12px 0;background:var(--surface-raised)}.crisis-banner strong{color:var(--warning)}.crisis-banner p{margin:5px 0}
