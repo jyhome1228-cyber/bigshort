@@ -8,7 +8,7 @@ function init(s,now){let a=s.actions??={next:now+180000,seq:0,history:[],ipos:{}
 for(let b of legacyCatalog){if(!a.ipos[b[1]]){a.ipos[b[1]]={price:b[4],open:0,close:0,list:now,qty:0,settled:true,allocated:0};for(let id of variants(b[1])){let x=s.assets[id];x.unlisted=false;if(id===b[1]){x.p=x.prev=b[4];x.history=[b[4]]}}}}
 dailyCatalog.forEach((b,i)=>{let open=start+Math.floor(i/2)*DAY+9*3600000;a.ipos[b[1]]={price:b[4],open,close:open+9*3600000,list:open+DAY,qty:0,settled:false};for(let id of variants(b[1])){let x=s.assets[id];x.unlisted=true;x.history=[x.p]}});a.dailyVersion=1;return a}
 function upcoming(s,now){return dailyCatalog.filter(b=>{let p=s.actions.ipos[b[1]];return !p.settled&&p.close>now}).slice(0,14)}
-function tradable(s,id,now){let a=s.assets[id];return !!a&&!a.dead&&!a.unlisted&&!(a.haltUntil>now)&&!root.NineCrisis?.blocked(s,id)}
+function tradable(s,id,now){let a=s.assets[id];return !!a&&!a.dead&&!a.unlisted&&!(a.haltUntil>now)&&!root.NineCrisis?.blocked(s,id)&&!root.NineCycle?.blocked(s,id,now)}
 function event(s,b,now,title,body){let a=s.actions,n={id:b[1],eventId:'ACTION'+(++a.seq),category:'공식 공시',title:b[2]+' · '+title,body,timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})};a.history.unshift(n);a.history=a.history.slice(0,100);return n}
 function subscribe(s,id,qty,now){let p=s.actions?.ipos[id];if(!p||now<p.open||now>=p.close||!Number.isSafeInteger(qty)||qty<=0||p.qty+qty>1000||qty*p.price>s.cash)return false;s.cash-=qty*p.price;p.qty+=qty;return true}
 function reserved(s){return Object.values(s.actions?.ipos||{}).reduce((n,p)=>n+(p.settled?0:p.qty*p.price),0)}
