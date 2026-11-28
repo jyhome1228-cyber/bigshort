@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const categories={trade:'거래',price:'가격',news:'뉴스',finance:'금융',risk:'위험',market:'시장'};
+const categories={trade:'거래',price:'가격',news:'뉴스',finance:'금융',risk:'위험',market:'시장',ipo:'공모주'};
 function init(s){s.alerts??={items:[],prefs:{},seq:0,seen:{},targets:{},bands:{},sessions:{}};return s.alerts}
 function add(s,category,title,body,now,id=null,key=null,destination=null){let a=init(s);if(!categories[category]||a.prefs[category]===false)return false;if(key&&a.seen[key]!==undefined)return false;if(key)a.seen[key]=now;let n={n:++a.seq,category,title,body,at:now,id,read:false,destination};a.items.unshift(n);a.items=a.items.slice(0,200);let keys=Object.keys(a.seen);if(keys.length>600)for(let k of keys.sort((x,y)=>a.seen[x]-a.seen[y]).slice(0,keys.length-600))delete a.seen[k];return true}
 function unread(s){return init(s).items.filter(n=>!n.read).length}
