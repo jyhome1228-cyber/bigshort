@@ -29,3 +29,6 @@ button{font-weight:600}button:active:not(:disabled){transform:translateY(1px)}bu
 @keyframes sheetIn{from{transform:translateY(18px);opacity:.75}to{transform:translateY(0);opacity:1}}
 }
 @media(max-width:360px){.mobile-stock-row{gap:5px}.mobile-stock-name strong,.mobile-stock-quote strong{font-size:12px}.mobile-stock-row .brandicon{width:28px;height:28px;flex-basis:28px}.mobile-rank{width:14px;flex-basis:14px}.more-grid{gap:7px}}
+
+/* Startup-only simulation disclosure */
+#startNotice{width:min(420px,calc(100vw - 32px));border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text);padding:24px;box-shadow:0 16px 60px #0005}#startNotice::backdrop{background:#0009}#startNotice p{color:var(--muted);line-height:1.7}aside,.layout>div:last-child{top:84px}
