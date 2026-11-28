@@ -1,0 +1,16 @@
+(function(root){
+'use strict';
+const categories={trade:'거래',price:'가격',news:'뉴스',finance:'금융',risk:'위험',market:'시장'};
+function init(s){s.alerts??={items:[],prefs:{},seq:0,seen:{},targets:{},bands:{},sessions:{}};return s.alerts}
+function add(s,category,title,body,now,id=null,key=null,destination=null){let a=init(s);if(!categories[category]||a.prefs[category]===false)return false;if(key&&a.seen[key]!==undefined)return false;if(key)a.seen[key]=now;let n={n:++a.seq,category,title,body,at:now,id,read:false,destination};a.items.unshift(n);a.items=a.items.slice(0,200);let keys=Object.keys(a.seen);if(keys.length>600)for(let k of keys.sort((x,y)=>a.seen[x]-a.seen[y]).slice(0,keys.length-600))delete a.seen[k];return true}
+function unread(s){return init(s).items.filter(n=>!n.read).length}
+function read(s,n){let a=init(s);for(let x of a.items)if(n===null||x.n===n)x.read=true}
+function target(s,id,price){if(!s.assets[id]||!Number.isFinite(price)||price<=0||price>1e12||price===s.assets[id].p)return false;init(s).targets[id]={price,direction:price>s.assets[id].p?1:-1};return true}
+function scan(s,events,now,byId,session){let a=init(s),changed=false;const name=id=>byId(id)?.name||id,watch=new Set([...(s.watch||[]),...s.positions.map(p=>p.id)]);for(let id of watch){let v=s.assets[id];if(!v||!v.prev)continue;let rate=(v.p/v.prev-1)*100,band=Math.abs(rate)>=10?Math.sign(rate)*10:Math.abs(rate)>=5?Math.sign(rate)*5:0,prev=a.bands[id]||0;if(band!==prev){a.bands[id]=band;changed=true;if(band&&Math.abs(band)>Math.abs(prev)||band&&Math.sign(band)!==Math.sign(prev))changed=add(s,'price',name(id)+(band>0?' 주가가 크게 올랐어요':' 주가가 크게 떨어졌어요'),'전일 기준가 대비 '+rate.toFixed(2)+'%',now,id)||changed}}
+for(let [id,t] of Object.entries(a.targets)){let v=s.assets[id];if(!v)continue;if(t.direction===1?v.p>=t.price:v.p<=t.price){changed=add(s,'price','설정한 가격에 도달했어요',name(id)+' · 목표 '+Math.round(t.price).toLocaleString('ko-KR')+'원',now,id)||changed;delete a.targets[id];changed=true}}
+for(let n of events){let id=n.id;let related=watch.has(id)||[...watch].some(w=>byId(w)?.base===id)||Array.isArray(n.affected)&&n.affected.some(v=>watch.has(v));if(!related)continue;changed=add(s,'news','관심 기업에 새로운 소식이 있어요',String(n.title||'새로운 시장 소식'),now,id&&s.assets[id]?id:null,'news:'+id+':'+(n.timestamp||n.time)+':'+n.title,'feed')||changed}
+for(let m of ['KR','US']){let open=!!session(m);if(a.sessions[m]!==undefined&&a.sessions[m]!==open)changed=add(s,'market',(m==='KR'?'국내':'미국')+'장이 '+(open?'열렸어요':'마감됐어요'),'거래 가능 시간을 확인해 주세요.',now)||changed;if(a.sessions[m]!==open){a.sessions[m]=open;changed=true}}
+for(let p of s.positions){if(p.kind==='spot')continue;let v=s.assets[p.id];if(!v)continue;let equity=p.margin+root.NineRisk.pnl(p,v.p),maint=root.NineRisk.maintenance(p,v.p);if(maint>0&&equity<=maint*2&&equity>maint){let key='risk:'+p.id+':'+p.kind+':'+p.entry+':'+p.direction+':'+Math.floor((now+32400000)/86400000);changed=add(s,'risk','청산 가격에 가까워지고 있어요',name(p.id)+' · 유지증거금을 확인해 주세요.',now,p.id,key,'account')||changed}}
+return changed}
+root.NineAlerts={categories,init,add,unread,read,target,scan};
+})(typeof window==='undefined'?globalThis:window);
