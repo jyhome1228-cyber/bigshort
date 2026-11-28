@@ -59,3 +59,52 @@ button{font-weight:600}button:active:not(:disabled){transform:translateY(1px)}bu
 .theme-panel{margin-bottom:14px}.theme-feature{padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0}.theme-feature strong{font-size:16px}.theme-feature>span{margin-left:8px;color:var(--accent)}.theme-feature p{margin:6px 0}.theme-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0}.theme-rank{border:1px solid var(--line);padding:10px;border-radius:8px;display:flex;flex-direction:column;gap:6px}
 
 .explore-filters{display:grid;gap:8px;padding:10px 0}.explore-filters h3{margin:0;font-size:14px}.explore-filters select{width:100%;min-height:40px}.explore-quick{display:flex;flex-wrap:wrap;gap:6px}.explore-quick button{font-size:12px;min-height:34px;padding:6px 10px;border-radius:8px}.explore-quick button.active{border-color:var(--accent);color:var(--accent)}.explore-status{display:block;white-space:normal;font-size:11px;color:var(--muted)}.explore-empty{padding:24px 8px;text-align:center}
+
+/* R14-02 — compact financial workspace; shared tokens, not trading logic */
+:root{--radius-sm:5px;--radius-md:7px;--radius-lg:8px;--radius-xl:12px;--font-lg:16px;--font-price:32px;--space-6:20px;--trade-buy:#c92c43;--trade-sell:#246bd8}
+:root.light{--bg:#f1f3f6;--surface:#ffffff;--surface-raised:#f5f6f8;--line:#dfe4ea;--input:#f5f6f8;--hover:#edf1f6}
+body{letter-spacing:-.012em}
+.panel{border-radius:var(--radius-lg);padding:16px;margin-bottom:12px}
+.dashboard{gap:12px}.dash-market,.dash-calendar,.dash-list,.detail-chart,.account-summary{padding:16px}
+h2{font-size:16px;line-height:1.4;margin-bottom:12px}h3{font-size:14px;line-height:1.45}
+small,.muted,.tag{font-size:12px;line-height:1.5}
+button,input,select{border-radius:var(--radius-sm)}
+input[type=number],.price,.preview-price,.holding-value,.index b,.bookrow,td:not(:first-child),th:not(:first-child){font-variant-numeric:tabular-nums lining-nums}
+td:not(:first-child),th:not(:first-child){text-align:right}
+button.active{background:var(--action);color:#fff}
+.sell{background:var(--trade-sell);color:#fff;border-color:transparent}
+.sell:hover{background:var(--action-hover)}
+.dash-tabs button,.detail-tabbar button,.account-tabs button{border-radius:0}
+.dash-tabs button.selected,.detail-tabbar button.selected,.account-tabs button.selected{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.dash-market .index,.theme-feature,.theme-ranks>div,.crisis-banner,.fin-item,.advanced-result,.alert-settings{border-radius:var(--radius-md)}
+.stock-table .brandicon,.stockidentity .brandicon{width:30px;height:30px;flex-basis:30px}
+.brandheading .brandicon{width:40px;height:40px;flex-basis:40px}
+.brandicon svg,.commodityicon{border-radius:var(--radius-sm)}
+#preview h2{margin:4px 0 10px}.preview-facts{gap:8px;padding:10px 0}
+.detail-chart .price{margin-top:12px;font-size:32px}
+.detail-topline{margin-bottom:10px}.detail-facts{gap:10px;margin-top:12px}
+.detail-tabbar,.account-tabs{gap:18px;padding-inline:14px}
+.detail-tabbar button,.account-tabs button{padding:10px 0;min-height:42px}
+@media(min-width:901px){
+  button,input,select{min-height:34px;padding:6px 10px}
+  button.text-button{min-height:24px;padding:2px 4px}
+  .buy,.sell{min-height:40px;padding:10px 12px}
+  .tabs{gap:6px;margin:8px 0}
+  .tabs button{padding:6px 9px}
+  .stock-table td,td{padding:9px 8px}
+  th{padding:9px 8px;font-size:12px}
+  .line{padding:9px 0}.bookrow{padding:6px 0}
+  .dash-market .index{padding:10px}
+  .charttools{margin:12px 0 8px;gap:5px}
+  .charttools button,.detail-period button{min-height:30px;padding:5px 9px;font-size:12px}
+}
+@media(max-width:900px){
+  .panel,.dash-market,.dash-calendar,.dash-list,.detail-chart,.account-summary{padding:14px}
+  .detail-chart .price{font-size:30px}
+  .detail-tabbar button,.account-tabs button{min-height:44px}
+  button,input,select{min-height:44px}
+  .mobile-nav button{min-height:50px}
+  .mobile-stock-row{min-height:60px}
+  .mobile-stock-row .brandicon{width:32px;height:32px;flex-basis:32px}
+}
+@media(max-width:360px){.panel{padding:12px}.mobile-stock-row .brandicon{width:28px;height:28px;flex-basis:28px}}
