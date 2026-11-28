@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const H=3600000,MAX=1e12,variants=id=>[id,...['L2','L3','S1','S2','S3'].map(x=>id+'-'+x)];
+const H=3600000,MAX=1e12,variants=id=>[id,...['L2','L3','L5','S1','S2','S3','S5'].map(x=>id+'-'+x)];
 function init(s,now){return s.merger??={next:now+H,seq:0,pending:{},history:[],results:{},cooldowns:{}}}
 function involved(s,id){return Object.values(s.merger?.pending||{}).some(p=>p.target===id||p.buyer===id)}
 function publish(s,b,now,title,body,extra={}){let c=init(s,now),n={id:b[1],eventId:'MERGER:'+ ++c.seq,category:'공식 공시',merger:true,title:b[2]+' · '+title,body,timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),...extra};c.history.unshift(n);c.history=c.history.slice(0,300);return n}
