@@ -1,10 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
+  function admin() { return request.auth != null && (request.auth.token.get('admin', false) == true || exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
+  function own(uid) { return request.auth != null && request.auth.uid == uid; }
+  function profileValid() { return request.resource.data.keys().hasOnly(['nickname','updatedAt','createdAt']) && request.resource.data.nickname is string && request.resource.data.nickname.size() <= 40 && request.resource.data.updatedAt == request.time; }
   match /users/{uid} {
-   allow read: if request.auth != null && request.auth.uid == uid;
-   allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['nickname','updatedAt']) && request.resource.data.nickname is string && request.resource.data.nickname.size() <= 40 && request.resource.data.updatedAt == request.time;
+   allow read: if own(uid) || admin();
+   allow create: if own(uid) && profileValid() && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+   allow update: if own(uid) && profileValid() && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
    allow delete: if false;
+  }
+  match /visits/{id} {
+   allow create: if request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+   allow read: if admin();
+   allow update, delete: if false;
+  }
+  match /admins/{uid} {
+   allow get: if own(uid) || admin();
+   allow list, create, update, delete: if false;
   }
  }
 }
