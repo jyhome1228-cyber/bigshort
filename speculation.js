@@ -1,0 +1,20 @@
+(function(root){
+'use strict';
+const MIN=60000,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const scenarios=[
+{key:'takeover',name:'대기업 인수설 확산',body:'인수 가능성이 거론되지만 기업의 공식 확인은 아직 없어요.',lo:.5,hi:2.5},
+{key:'theme',name:'산업 테마 과열',body:'관련 산업 기대감과 거래량 증가로 매수세가 집중되고 있어요.',lo:.3,hi:1.8},
+{key:'squeeze',name:'숏스퀴즈 발생',body:'높은 공매도 비중과 환매수 압력으로 가격 변동이 확대되고 있어요.',lo:1,hi:3},
+{key:'funding',name:'신규 투자 유치설',body:'외부 자금 유치 가능성이 제기됐으나 계약은 확정되지 않았어요.',lo:.4,hi:2},
+{key:'speculation',name:'투기성 거래 급증',body:'기업의 확정 공시 없이 거래량과 가격 변동이 확대되고 있어요.',lo:.5,hi:4}];
+function init(s,now){return s.speculation??={next:now+8*MIN,seq:0,active:{},cooldowns:{},history:[]}}
+function publish(s,b,now,title,body,category){let a=init(s,now),n={id:b[1],eventId:'SPEC:'+ ++a.seq,category,speculative:true,title:b[2]+' · '+title,body,timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})};a.history.unshift(n);a.history=a.history.slice(0,200);return n}
+function eligible(s,b,now){let a=s.assets[b[1]];if(!a||!['KR','US'].includes(b[0])||!root.NineActions.tradable(s,b[1],now)||!root.ThehanMarket.session(b[0],now))return false;let k=root.NineVolatility.get(s,b,now).key;return ['theme','penny','risk'].includes(k)||a.p<1000}
+function start(s,b,scenario,now,rng=Math.random){let a=init(s,now),id=b[1],v=s.assets[id];if(!eligible(s,b,now)||a.active[id]||a.cooldowns[id]>now||s.major?.pending?.[id]||scenario.key==='squeeze'&&(v.short||0)<15)return null;let magnitude=scenario.lo+(scenario.hi-scenario.lo)*rng(),ticks=30+Math.floor(rng()*61);a.active[id]={kind:scenario.key,phase:'rally',log:Math.log1p(magnitude),remaining:ticks,reviewDelay:(8+Math.floor(rng()*23))*MIN,reviewAt:null,startPrice:v.p,peak:v.p};a.cooldowns[id]=now+4*60*MIN;return publish(s,b,now,scenario.name,scenario.body,scenario.key==='takeover'||scenario.key==='funding'?'미확인 소문':'시장 변동')}
+function resolve(s,b,now,rng){let p=s.speculation.active[b[1]],v=s.assets[b[1]],u=rng(),title,body,change,rumor=['takeover','funding'].includes(p.kind);if(rumor){if(u<.55){title='기업 공식 부인';body='회사가 앞서 제기된 소문을 부인했어요.';change=-(.4+rng()*.4)}else if(u<.85){title='협의 진행 중';body='협의 사실은 일부 확인됐으나 확정 계약은 없어요.';change=-(.15+rng()*.35)}else{title='계약 공식 확인';body='기업이 계약 체결을 공식 발표했어요.';change=.2+rng()*.8}}else if(u<.65){title=p.kind==='squeeze'?'환매수 압력 완화':'과열 수급 진정';body='거래 수요가 감소하면서 가격 조정이 발생할 수 있어요.';change=-(.35+rng()*.45)}else if(u<.9){title='수급 정상화';body='거래량이 줄고 가격이 조정되고 있어요.';change=-(.1+rng()*.3)}else{title='추가 매수세 유입';body='추가 수요가 나타났지만 지속 여부는 불확실해요.';change=.15+rng()*.55}p.phase='resolution';p.log=Math.log1p(change);p.remaining=20+Math.floor(rng()*41);if(rumor)root.NineCredit?.impact(s,b,now,clamp(change*.1,-.1,.1),'공식 입장');return publish(s,b,now,title,body,rumor?'공식 입장':'시장 변동')}
+function advance(s,bases,now,rng=Math.random){let a=init(s,now),out=[],map=new Map(bases.map(b=>[b[1],b]));for(let [id,p] of Object.entries(a.active)){let b=map.get(id),v=s.assets[id];if(!b||!v||v.dead){delete a.active[id];continue}p.peak=Math.max(p.peak,v.p);if(!root.NineActions.tradable(s,id,now)||!root.ThehanMarket.session(b[0],now))continue;if(p.phase==='waiting'&&now>=p.reviewAt)out.push(resolve(s,b,now,rng))}
+if(now<a.next)return out;a.next=now+(10+rng()*20)*MIN;if(Object.keys(a.active).length>=4)return out;let bs=bases.filter(b=>eligible(s,b,now)&&!a.active[b[1]]&&!(a.cooldowns[b[1]]>now)&&!s.major?.pending?.[b[1]]);if(!bs.length)return out;let b=bs[Math.floor(rng()*bs.length)],choices=scenarios.filter(x=>x.key!=='squeeze'||(s.assets[b[1]].short||0)>=15),n=start(s,b,choices[Math.floor(rng()*choices.length)],now,rng);if(n)out.push(n);return out}
+function consume(s,id,now){let a=s.speculation,p=a?.active[id];if(!p||p.phase==='waiting')return 0;let r=p.log/p.remaining;p.log-=r;if(--p.remaining<=0){if(p.phase==='rally'){p.phase='waiting';p.reviewAt=now+p.reviewDelay}else{a.cooldowns[id]=now+4*60*MIN;delete a.active[id]}}return r}
+function volumeFactor(s,id){let p=s.speculation?.active[id];return p?p.phase==='waiting'?2:3.5:1}
+root.NineSpeculation={scenarios,init,eligible,start,advance,consume,volumeFactor};
+})(typeof window==='undefined'?globalThis:window);
