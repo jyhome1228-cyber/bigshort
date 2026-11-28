@@ -18,7 +18,7 @@ for(const b of bases)if(!(b[3] in e.sectors))e.sectors[b[3]]=0;
 for(const k of Object.keys(e.sectors))e.sectors[k]=.82*e.sectors[k]+normal(rng)*.00014;
 let returns={},active={},events=root.ThehanEconomy?root.ThehanEconomy.advance(state,bases,now,rng):[],groups={};if(root.NineCalendar)events.push(...root.NineCalendar.advance(state,bases,now,rng));if(root.NineCommodity)events.push(...root.NineCommodity.advance(state,bases,now,rng));if(root.ThehanCorporate)events.push(...root.ThehanCorporate.advance(state,bases,now,rng));const update=(a,p,volume)=>{a.p=p;a.history.push(p);if(a.history.length>160)a.history.splice(0,a.history.length-160);a.volume+=volume};
 for(const b of bases){let [market,id,name,sector]=b,a=state.assets[id];if(market==='ETF')continue;let pr=profile(b);a.fair??=a.p;a.momentum??=0;a.flow??=0;a.eventPressure??=0;a.initial??=a.p;
-if(!session(market,now)){returns[id]=0;continue}active[id]=true;
+if((root.NineActions&&!root.NineActions.tradable(state,id,now))||!session(market,now)){returns[id]=0;continue}active[id]=true;
 let shock=root.ThehanEconomy?root.ThehanEconomy.consume(state,id):0;shock+=root.ThehanCorporate?root.ThehanCorporate.consume(state,id):0;shock+=root.NineCommodity?root.NineCommodity.consume(state,id):0;shock+=root.NineCalendar?root.NineCalendar.consume(state,id):0;if(shock){a.eventPressure+=shock*.12;a.fair=Math.max(1,a.fair*(1+shock*.5))}
 a.fair=Math.max(1,a.fair*Math.exp(pr.growth*.000012+normal(rng)*.000045));
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
@@ -27,7 +27,7 @@ let r=reg.drift*pr.beta+global*pr.beta+e.markets[market]*.45+e.sectors[sector]*.
 if(market==='COM'&&root.NineCommodity)r+=root.NineCommodity.pressure(state,id,now);if(rng()<.000025)r+=normal(rng)*.009*pr.vol;
 r=clamp(r,-.045,.045);let old=a.p,div=root.NineBank&&root.ThehanFinance?root.NineBank.dividend(state,b,now,root.ThehanFinance.calculate):null;if(div){a.fair=Math.max(1,a.fair-div.per);events.push({id,category:'배당',title:name+' · 배당금 지급 및 배당락',body:'주당 '+div.per+'원의 배당금이 확정됐어요.',timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})})}let p=clamp(old*Math.exp(r)-(div?div.per:0),1,1e12);a.momentum=p/old-1;a.short=clamp((a.short||0)+normal(rng)*.025-a.momentum*6,0,60);update(a,p,Math.round((30+rng()*180)*pr.vol*(1+Math.abs(r)*140)));returns[id]=p/old-1;
 }
-const members=(market,sector)=>bases.filter(b=>(market?b[0]===market:b[0]==='KR'||b[0]==='US')&&(!sector||b[3]===sector));
+const members=(market,sector)=>bases.filter(b=>!state.assets[b[1]].dead&&!state.assets[b[1]].unlisted&&(market?b[0]===market:b[0]==='KR'||b[0]==='US')&&(!sector||b[3]===sector));
 function basket(bs){let total=0,w=0;for(const b of bs){let weight=Math.sqrt(profile(b).shares);total+=(returns[b[1]]||0)*weight;w+=weight}return w?total/w:0}
 const etf={TECH:['AI','소프트웨어','로봇'],SEMI:['반도체'],BIOX:['바이오'],DEFN:['방산'],WORLD:null};
 for(const b of bases.filter(b=>b[0]==='ETF')){let a=state.assets[b[1]],ss=etf[b[1]],bs=members().filter(x=>!ss||ss.includes(x[3]));if(!bs.some(x=>active[x[1]]))continue;let old=a.p,p=clamp(old*(1+basket(bs)),.01,1e12);update(a,p,Math.round(20+rng()*200));returns[b[1]]=p/old-1;active[b[1]]=true}
