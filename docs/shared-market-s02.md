@@ -1,0 +1,7 @@
+# S02 — Single authoritative market process
+
+Implemented in server.cjs. Deploy exactly one long-running process with one durable writable POSIX volume (MARKET_DATA_DIR). Do not deploy multiple replicas or separate volumes. The local directory lock prevents concurrent writers sharing that volume, not distributed split-brain. After a crash the lock is deliberately retained; stop and verify the previous process is gone before removing writer.lock manually. Never delete market.json. 
+
+Checkpoint v2 includes epoch, revision, simulation time, state and PRNG state. Existing v1 checkpoints retain their market state and receive an epoch and PRNG seed on first migration. The engine uses the persisted PRNG and simulation clock in the VM; each completed catch-up batch is fsynced and atomically renamed. A failed batch is not committed. Health returns 503 while catching up or failed. Current API is development-only; do not expose it publicly until S03 sanitizes snapshots (existing corporate/internal fields may expose unpublished data) and authenticates access. No cloud lease or Firebase deployment yet. 
+
+Validation checklist: start with isolated volume, GET /api/health, record epoch/revision, start second process with same volume (must fail), stop gracefully, restart and verify same epoch and increasing revision. Kill process and verify stale lock fails closed. Verify recovery from a copy of the checkpoint and compare deterministic next ticks. Run npm test with short development parameters and then full-day simulation. 
