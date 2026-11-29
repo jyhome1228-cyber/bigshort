@@ -1,0 +1,57 @@
+name: B10 Market QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.js'
+      - '**.cjs'
+      - 'index.html'
+      - 'package.json'
+      - '.github/workflows/b10-market-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          for file in *.cjs functions/index.js; do node --check "$file"; done
+          for file in market.js cycle.js dashboard.js; do node --check "$file"; done
+          for file in main-common-market.js shared-quotes.js; do node --input-type=module --check < "$file"; done
+      - name: Rebase dry run
+        run: node market-rebase.cjs --self-test
+      - name: Market and publication smoke checks
+        run: node b10-smoke.cjs
+      - name: Start isolated writer and verify persistence
+        run: |
+          export MARKET_DATA_DIR="$(mktemp -d)"
+          export MARKET_FIRESTORE=0
+          export PORT=18080
+          node server.cjs > writer.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat writer.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18080/api/health > first.json; then break; fi
+            sleep 1
+          done
+          sleep 10
+          curl -fsS http://127.0.0.1:18080/api/health > second.json
+          node -e 'const a=require("./first.json"),b=require("./second.json");if(!a.ready||!b.ready||a.epoch!==b.epoch||b.revision<=a.revision)process.exit(1)'
+          kill -TERM "$pid"
+          wait "$pid"
+          node server.cjs >> writer.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18080/api/health > restart.json; then break; fi
+            sleep 1
+          done
+          node -e 'const a=require("./second.json"),b=require("./restart.json");if(!b.ready||a.epoch!==b.epoch||b.revision<a.revision)process.exit(1)'
+          kill -TERM "$pid"
+          wait "$pid"
