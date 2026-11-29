@@ -1,0 +1,34 @@
+/* R11 — unified depth ladder, actual simulated liquidity and personal fills */
+#bookpanel .m09-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+#bookpanel .m09-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:12px;padding:8px 3px}
+#bookpanel .m09-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--text);font-weight:600}
+#bookpanel .m09-note{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+#bookpanel .m09-depth-options{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#bookpanel .m09-depth-options button{font-size:11px;padding:5px 7px}
+#bookpanel .m09-level,#bookpanel .m09-level-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:4px;align-items:center;text-align:right;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;width:100%;box-sizing:border-box}
+#bookpanel .m09-level-head{font-size:11px;color:var(--muted);padding:8px 4px;border-bottom:1px solid var(--line)}
+#bookpanel .m09-level{position:relative;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 4px;min-height:32px;font-size:12px}
+#bookpanel .m09-level:hover{background:var(--hover)}
+#bookpanel .m09-size{position:relative;display:flex;justify-content:flex-end;align-items:center;min-width:0;min-height:22px;isolation:isolate;padding:2px 3px}
+#bookpanel .m09-size i{position:absolute;right:0;top:0;bottom:0;z-index:-1;opacity:.16;background:var(--down)}
+#bookpanel .bid .m09-size i{background:var(--up)}
+#bookpanel .m09-level b{font-weight:550;overflow-wrap:anywhere}
+#bookpanel .m09-level-rate{font-size:11px;overflow-wrap:anywhere}
+#bookpanel .m09-level.best{background:var(--surface-raised)}
+#bookpanel .m09-level.chosen{outline:1px solid var(--accent);outline-offset:-1px;background:var(--soft)}
+#bookpanel .m09-current{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 6px;background:var(--surface-raised);margin:6px 0;border-radius:6px}
+#bookpanel .m09-current small,#bookpanel .m09-current strong,#bookpanel .m09-current b,#bookpanel .m09-current span{display:block;overflow-wrap:anywhere}
+#bookpanel .m09-current strong{font-size:18px;letter-spacing:0;font-weight:600}
+#bookpanel .m09-current small{font-size:10px}
+#bookpanel .m09-totals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+#bookpanel .m09-totals>div:last-child{text-align:right}
+#bookpanel .m09-totals small,#bookpanel .m09-totals b{display:block;overflow-wrap:anywhere}
+#bookpanel .m09-ratio{display:flex;height:7px;overflow:hidden;border-radius:5px;background:var(--line);margin-top:8px}
+#bookpanel .m09-ratio i:first-child{background:var(--down)}
+#bookpanel .m09-ratio i:last-child{background:var(--up)}
+#bookpanel .m09-ratio-label{display:flex;justify-content:space-between;gap:5px}
+#bookpanel .m09-fill,#bookpanel .m09-fill-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr);gap:4px;align-items:center;text-align:right;padding:8px 3px;border-bottom:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#bookpanel .m09-fill>div,#bookpanel .m09-fill-head>span:first-child{text-align:left}
+#bookpanel .m09-fill small,#bookpanel .m09-fill>div b{display:block}
+#bookpanel .m09-fill-head{color:var(--muted);font-size:11px}
+@media(max-width:900px){#bookpanel .m09-level{min-height:44px}#bookpanel .m09-tabs button{min-height:44px}}
