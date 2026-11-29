@@ -342,7 +342,7 @@ function c11MarketBriefRefresh(){const el=document.getElementById('c11MarketBrie
 }
 function exchangeMarketRefresh(){let box=document.querySelector('.exchange-market');if(!box)return;r06IndexRefresh(box,'r06pc');c11MarketBriefRefresh();m19Text(document.getElementById('exchangeClock'),time()+' 기준 · 국내 '+(session('KR')?'거래 중':marketCountdown('KR').halt?'거래 정지':'휴장')+' · 미국 '+(session('US')?'거래 중':marketCountdown('US').halt?'거래 정지':'휴장'));m19Text(document.getElementById('exchangeEquity'),fmt(equity())+'원');m19Text(document.getElementById('exchangeCash'),fmt(state.cash)+'원')}
 function recentViewed(){try{const ids=JSON.parse(localStorage.getItem('nine-viewed:'+profile)||'[]');return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&exchangeValid(id)).slice(0,8):[]}catch{return []}}
-function go(id){if(!byId(id))return;try{localStorage.setItem('nine-viewed:'+profile,JSON.stringify([id,...recentViewed().filter(v=>v!==id)].slice(0,8)))}catch{};m09BookTab='depth';chartReset();orderPendingOpen=false;selected=id;detailTab='overview';page='detail';order='buy';render();window.scrollTo({top:0,behavior:'instant'})}let feedFilter='all',feedLimit=30,feedQuery='',feedDate='all',feedImportance='all';
+function go(id){if(!byId(id))return;detailedMobileChart=false;try{localStorage.setItem('nine-viewed:'+profile,JSON.stringify([id,...recentViewed().filter(v=>v!==id)].slice(0,8)))}catch{};m09BookTab='depth';chartReset();orderPendingOpen=false;selected=id;detailTab='overview';page='detail';order='buy';render();window.scrollTo({top:0,behavior:'instant'})}let feedFilter='all',feedLimit=30,feedQuery='',feedDate='all',feedImportance='all';
 function feedKind(n){let k=String(n.eventId||''),cat=n.category||'';if(cat==='미확인 소문')return 'rumor';if(n.major||n.crisis||k.startsWith('MAJOR:')||k.startsWith('CRISIS:')||/상장폐지|최종경고|서킷브레이커/.test(n.title||''))return 'major';if(n.report||cat==='실적 발표')return 'earnings';if(n.id==='ALL'||k.startsWith('CYCLE:')||k.startsWith('THEME:'))return 'market';if(/공시|공식 입장|배당/.test(cat))return 'official';return 'company'}
 function feedRelated(n){let ids=[...(n.id&&n.id!=='ALL'?[n.id]:[]),...(Array.isArray(n.affected)?n.affected:[])];return [...new Set(ids)].map(id=>byId(id)).filter(x=>x&&x.lev===1&&state.assets[x.id]&&!state.assets[x.id].unlisted)}
 function feedTime(n){return Number.isFinite(n.timestamp)?new Date(n.timestamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):String(n.time||'시간 미상')}
@@ -678,7 +678,7 @@ function nineRouteSnapshot(){
 }
 function applyNineRoute(route){
   page=route.page==='exchange'&&mobileMedia.matches?'discover':route.page;
-  if(page==='detail'){selected=route.selected;chartReset();m09BookTab='depth';detailTab='overview';order='buy';orderPendingOpen=false}
+  if(page==='detail'){selected=route.selected;detailedMobileChart=false;chartReset();m09BookTab='depth';detailTab='overview';order='buy';orderPendingOpen=false}
   if(page==='aiportfolio')rankAgent=route.agent;
   if(page==='finance'&&typeof route.finance==='string')financeSection=route.finance;
   if(page==='account'&&typeof route.account==='string')accountTab=route.account;
@@ -686,7 +686,7 @@ function applyNineRoute(route){
 window.addEventListener('pagehide',()=>{
  const route=nineRouteSnapshot();
  if(!route)return;
- history.replaceState({...history.state,nineOwner:profile,nineRoute:route,nineView:{scroll:window.scrollY,pane:document.querySelector('.detail-main')?.dataset.stockPane,days:quickDays,detailed:detailedMobileChart}},'',location.href);
+ history.replaceState({...history.state,nineOwner:profile,nineRoute:route,nineView:{scroll:window.scrollY,pane:document.querySelector('.detail-main')?.dataset.stockPane,days:quickDays}},'',location.href);
 });
 function nineHistorySync(){
  const saved=history.state;
@@ -695,7 +695,7 @@ function nineHistorySync(){
   const view=saved.nineView;
   if(view){
    if([0,1,7,90,365,1825].includes(view.days))quickDays=view.days;
-   detailedMobileChart=view.detailed===true;
+   detailedMobileChart=false;
    requestAnimationFrame(()=>{
     if(page!==saved.nineRoute.page)return;
     if(page==='detail' && ['depth','holding','info'].includes(view.pane))document.querySelector('[data-stock-view="'+view.pane+'"]')?.click();
@@ -1008,7 +1008,8 @@ function drawQuickPeriod(){
 function drawNineChart(){
  const chartSurface=document.getElementById('m08ChartSurface');
  if(chartSurface){const quick=mobileMedia.matches&&!detailedMobileChart;
- chartSurface.classList.toggle('quick-mode',quick);
+ chartSurface.classList.toggle('detail-mode',!quick);
+ document.getElementById('chartDetailSwitch').textContent=detailedMobileChart?'간단 차트로 돌아가기':'자세한 차트';
  document.getElementById('chartDetailSwitch').setAttribute('aria-pressed',String(detailedMobileChart));
  if(quick){drawQuickPeriod();return}}
  const c=document.getElementById('chart');if(!c)return;bindNineChart(c);
@@ -1154,8 +1155,8 @@ try{
 .quick-chart,.quick-chart-tools{display:none}
 @media(max-width:900px){
 #m08ChartSurface .quick-chart-tools{display:flex;justify-content:flex-end}
-#m08ChartSurface.quick-mode>:not(.quick-chart-tools):not(.quick-chart){display:none!important}
-#m08ChartSurface.quick-mode>.quick-chart{display:block}
+#m08ChartSurface:not(.detail-mode)>:not(.quick-chart-tools):not(.quick-chart){display:none!important}
+#m08ChartSurface:not(.detail-mode)>.quick-chart{display:block}
 .quick-chart-tools button,.quick-periods button{background:transparent;color:var(--muted);border:0;min-height:44px}
 .quick-periods{display:flex}.quick-periods button{flex:1}.quick-periods [aria-pressed=true],.quick-chart-tools [aria-pressed=true]{color:var(--text);background:var(--surface2,#f1f2f4);border-radius:10px}
 #quickPlot{padding:14px 8px;color:var(--muted)}#quickPlot svg{display:block;width:100%}
