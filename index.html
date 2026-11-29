@@ -992,17 +992,19 @@ function drawQuickPeriod(){
   return;
  }
  const prices=bars.map(b=>b.c),low=Math.min(...prices),high=Math.max(...prices);
- const left=short?start:bars[0].t,right=quickDays===1?midnight+dayMs:quickDays===7?midnight+dayMs:bars.at(-1).t;
- const points=bars.map(b=>[6+288*(b.t-left)/Math.max(1,right-left),high===low?82:152-140*(b.c-low)/(high-low)]);
+ const intraday=quickDays===1;
+ const left=intraday?bars[0].t:short?start:bars[0].t,right=intraday?bars.at(-1).t:quickDays===7?midnight+dayMs:bars.at(-1).t;
+ const points=bars.map((b,i)=>[6+288*(intraday?i/(bars.length-1):(b.t-left)/Math.max(1,right-left)),high===low?82:152-140*(b.c-low)/(high-low)]);
  const color=prices.at(-1)>=prices[0]?'var(--up)':'var(--down)';
  let path='',dots='';
  points.forEach(([x,y],i)=>{
-  const gap=i===0||bars[i].t-bars[i-1].t>(daily?1.5*dayMs:90000);
+  const gap=i===0||!intraday&&bars[i].t-bars[i-1].t>(daily?1.5*dayMs:90000);
   path+=(gap?'M':'L')+x+' '+y+' ';
-  if(short&&(gap||i===points.length-1||bars[i+1].t-bars[i].t>(daily?1.5*dayMs:90000)))dots+='<circle cx="'+x+'" cy="'+y+'" r="1.8" fill="currentColor"/>';
+  if(short&&(intraday?(bars.length<=12||i===points.length-1):(gap||i===points.length-1||bars[i+1].t-bars[i].t>(daily?1.5*dayMs:90000))))dots+='<circle cx="'+x+'" cy="'+y+'" r="1.8" fill="currentColor"/>';
  });
  const date=t=>new Date(t+32400000).toISOString().slice(5,10).replace('-','.');
- const axis=short?'<div style="display:flex;justify-content:space-between"><small>'+(daily?date(left):'00시')+'</small><small>'+(daily?date(right):'24시')+'</small></div>':'';
+ const time=t=>new Date(t+32400000).toISOString().slice(11,16);
+ const axis=short?'<div style="display:flex;justify-content:space-between"><small>'+(daily?date(left):time(left))+'</small>'+(intraday?'<small>기록 순서</small>':'')+'<small>'+(daily?date(right):time(right))+'</small></div>':'';
  box.innerHTML='<small>최고 '+chartPrice(high)+'원</small><svg viewBox="0 0 300 164" role="img" aria-label="기간별 종가 추이" style="color:'+color+'"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2"/>'+dots+'</svg><small>최저 '+chartPrice(low)+'원</small>'+axis+(short&&bars.length<3?' <small>시세를 모으는 중이에요.</small>':'')+(short&&bars.some(b=>b.simulated)?' <small>가상 과거 시세 포함</small>':'');
 }
 function drawNineChart(){
