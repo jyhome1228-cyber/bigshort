@@ -347,3 +347,10 @@ exports.getMyBetaMigrationStatus=onCall(securityOptions,async req=>{
  const uid=req.auth.uid,[a,g,m]=await Promise.all([db.doc('accounts/'+uid).get(),db.doc('marketOperations/beta-migration-'+uid).get(),db.doc('accounts/'+uid+'/migrations/B06-v1').get()]);
  return {completed:m.exists,approved:g.data()?.approved===true,serverAccount:a.exists,tradingSuspended:a.data()?.tradingSuspended===true,result:m.data()?.result||null};
 });
+
+// Firebase-only common market: scheduled independently of browser activity.
+exports.publishFirebaseMarketMinute=onSchedule({region:'asia-northeast3',schedule:'every 1 minutes',timeZone:'Asia/Seoul',timeoutSeconds:120,memory:'1GiB',maxInstances:1,concurrency:1,retryCount:0},async()=>{
+ if(process.env.NINESTOCK_FIREBASE_MARKET!=='1')return;
+ const {runFirebaseMarket}=require('./firebase-market.cjs');
+ const result=await runFirebaseMarket(db,FieldValue);console.log('Common market minute',JSON.stringify(result));
+});
