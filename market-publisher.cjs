@@ -28,15 +28,16 @@ function createPublisher(db,FieldValue,owner){
  if(busy)return false;busy=true;try{
  const {shards,daily,historyDay,disclosure,...meta}=snapshot;if(!meta.ready||!shards.length)throw Error('Snapshot not ready');
  const disclosureChunks=[];for(const [kind,rows] of Object.entries(disclosure)){for(let i=0;i<rows.length;i+=50){const json=JSON.stringify(rows.slice(i,i+50));disclosureChunks.push({id:kind+'-'+i,kind,json,sha256:crypto.createHash('sha256').update(json).digest('hex')})}}
- const manifest={...meta,disclosures:disclosureChunks.map(({id,kind,sha256})=>({id,kind,sha256})),shards:shards.map(({id,sha256,count})=>({id,sha256,count}))};
+ const {indexSeries,...safeMeta}=meta;
+ const manifest={...safeMeta,indexSeriesJson:JSON.stringify(indexSeries||[]),disclosures:disclosureChunks.map(({id,kind,sha256})=>({id,kind,sha256})),shards:shards.map(({id,sha256,count})=>({id,sha256,count}))};
  const rev=pointer.collection('revisions').doc(meta.epoch+'-'+meta.revision);
  // One atomic transaction; no staged incomplete public revisions.
  if(shards.length+disclosureChunks.length>400||disclosureChunks.some(c=>bytes(c)>750*1024)||bytes(manifest)>750*1024||shards.some(s=>bytes(s)>750*1024))throw Error('Snapshot exceeds bounds');
- await db.runTransaction(async tx=>{
+ const committed=await db.runTransaction(async tx=>{
  const historyPointer=db.doc('marketPublic/history'),[l,p,h]=await Promise.all([tx.get(lease),tx.get(pointer),tx.get(historyPointer)]),now=Date.now(),held=l.data(),current=p.data();
  if(held&&held.owner!==owner&&held.expiresAt>now)throw Error('Another writer owns market publication');
  if(current&&current.epoch!==meta.epoch)throw Error('Market epoch mismatch; operator migration required');
- if(current&&current.revision>=meta.revision)return;
+ if(current&&current.revision>=meta.revision)return false;
  tx.set(lease,{owner,epoch:meta.epoch,expiresAt:now+60000});
  const expireAt=new Date(now+3600000);
  for(const s of shards)tx.set(rev.collection('quotes').doc(s.id),{epoch:meta.epoch,revision:meta.revision,json:s.json,sha256:s.sha256,expireAt});
@@ -50,8 +51,8 @@ function createPublisher(db,FieldValue,owner){
  tx.set(hr,{epoch:meta.epoch,day:historyDay,version:meta.historyVersion,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
  tx.set(historyPointer,{epoch:meta.epoch,day:historyDay,version:meta.historyVersion,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
  }
- tx.set(pointer,{...manifest,historyDay,publishedAt:FieldValue.serverTimestamp()});
- });return true;
+ tx.set(pointer,{...manifest,historyDay,publishedAt:FieldValue.serverTimestamp()});return true;
+ });return committed;
  }finally{busy=false}
  }
  return {publish};
