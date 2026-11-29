@@ -9,9 +9,9 @@
 @media(min-width:901px){
 .r05-exchange .exchange-index.r06-index,.exchange-market .exchange-index.r06-index{padding:10px 8px;border:1px solid var(--line);background:var(--surface-raised)}
 .r05-exchange .exchange-index.r06-index:hover,.exchange-market .exchange-index.r06-index:hover{background:var(--hover)}
-.exchange-market .exchange-indices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.exchange-market .exchange-indices{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 }
-@media(min-width:901px) and (max-width:1399px){.exchange-market .exchange-indices{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
+@media(min-width:901px) and (max-width:1399px){.exchange-market .exchange-indices{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:900px){
 .r06-mobile-market{min-width:0}
 .r06-mobile-market h2{margin:0 0 10px}
@@ -20,3 +20,19 @@
 .r06-mobile-indices .r06-index>b{font-size:17px}
 .r06-mobile-indices .r06-index-note{font-size:11px}
 }
+
+/* S15: all six indices visible; keep narrow layouts readable. */
+@media(min-width:901px){
+ body .exchange-market .exchange-indices,body .r05-exchange .exchange-market .exchange-indices{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:6px;min-width:0}
+ body .exchange-market .exchange-indices>.r06-index{width:auto!important;min-width:0!important;max-width:100%;box-sizing:border-box}
+ body .exchange-market .r06-index>b{font-size:clamp(12px,1.05vw,18px);white-space:nowrap;letter-spacing:-.025em}
+ body .exchange-market .r06-index-rate{font-size:clamp(10px,.7vw,12px)}
+ body .exchange-market .r06-index-chart{height:42px}
+}
+@media(max-width:900px){
+ body .r06-mobile-indices,body .m05-index-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;overflow:visible!important;gap:8px;padding:0;scroll-snap-type:none}
+ body .r06-mobile-indices>.r06-index,body .m05-index-list>button{width:auto!important;min-width:0!important;max-width:100%;box-sizing:border-box}
+ body .r06-mobile-indices .r06-index{min-height:110px}
+ body .r06-mobile-indices .r06-index-chart{height:34px}
+}
+@media(min-width:600px) and (max-width:900px){body .r06-mobile-indices,body .m05-index-list{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
