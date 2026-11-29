@@ -1040,7 +1040,8 @@ function drawQuickPeriod(){
  const elapsed=quickDays===1?Math.max(0,Math.min(1,(bars.at(-1).t-midnight)/dayMs)):1;
  const x=index=>6+288*elapsed*index/(prices.length-1);
  const path=prices.map((price,index)=>(index?'L':'M')+x(index)+' '+y(price)).join(' ');
- const color=prices.at(-1)>prices[0]?'var(--up)':prices.at(-1)<prices[0]?'var(--down)':'var(--muted)';
+ const direction=quickDays===1?change(selected):prices.at(-1)-prices[0];
+ const color=direction>0?'var(--up)':direction<0?'var(--down)':'var(--muted)';
  function label(price,title,offset){
   const px=x(prices.indexOf(price)),py=y(price)+offset;
   const anchor=px<75?'start':px>225?'end':'middle';
@@ -1080,7 +1081,7 @@ function drawNineChart(){
  const maxV=Math.max(1,...bars.map(b=>b.v));ctx.textAlign='left';ctx.fillText(chartPrice(maxV),right+5,volTop);
  ctx.save();ctx.beginPath();ctx.rect(L,top,right-L,volBottom-top);ctx.clip();
  bars.forEach((b,i)=>{const xx=x(i),co=b.c>=b.o?up:down,bw=Math.max(1,Math.min(16,dx*.68));ctx.strokeStyle=ctx.fillStyle=co;ctx.lineWidth=1;if(chartMode==='candle'){ctx.beginPath();ctx.moveTo(xx,y(b.h));ctx.lineTo(xx,y(b.l));ctx.stroke();ctx.fillRect(xx-bw/2,Math.min(y(b.o),y(b.c)),bw,Math.max(1,Math.abs(y(b.o)-y(b.c))))}ctx.globalAlpha=.35;const vh=b.v/maxV*Math.max(0,volBottom-volTop);ctx.fillRect(xx-bw/2,volBottom-vh,bw,vh);ctx.globalAlpha=1});
- if(chartMode==='line'){const co=bars.at(-1).c>=bars[0].c?up:down;ctx.beginPath();bars.forEach((b,i)=>i?ctx.lineTo(x(i),y(b.c)):ctx.moveTo(x(i),y(b.c)));ctx.lineTo(x(bars.length-1),bottom);ctx.lineTo(x(0),bottom);ctx.closePath();ctx.fillStyle=co;ctx.globalAlpha=.08;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=co;ctx.lineWidth=1.7;ctx.beginPath();bars.forEach((b,i)=>i?ctx.lineTo(x(i),y(b.c)):ctx.moveTo(x(i),y(b.c)));ctx.stroke()}
+ if(chartMode==='line'){const direction=chartDays===1?change(selected):bars.at(-1).c-bars[0].c;const co=direction>0?up:direction<0?down:getComputedStyle(c).getPropertyValue('--muted').trim();ctx.beginPath();bars.forEach((b,i)=>i?ctx.lineTo(x(i),y(b.c)):ctx.moveTo(x(i),y(b.c)));ctx.lineTo(x(bars.length-1),bottom);ctx.lineTo(x(0),bottom);ctx.closePath();ctx.fillStyle=co;ctx.globalAlpha=.08;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=co;ctx.lineWidth=1.7;ctx.beginPath();bars.forEach((b,i)=>i?ctx.lineTo(x(i),y(b.c)):ctx.moveTo(x(i),y(b.c)));ctx.stroke()}
  const maColors={5:'#d99c35',20:'#31a58b',60:'#9b77de',120:'#bd768e'};
  const prefix=[0];for(const b of all)prefix.push(prefix.at(-1)+b.c);for(const n of chartMAs){ctx.strokeStyle=maColors[n];ctx.lineWidth=1.2;ctx.beginPath();let first=true;bars.forEach((b,i)=>{let j=start+i;if(j<n-1)return;const avg=(prefix[j+1]-prefix[j-n+1])/n;if(first){ctx.moveTo(x(i),y(avg));first=false}else ctx.lineTo(x(i),y(avg))});ctx.stroke()}
  const holds=state.positions.filter(p=>p.id===selected&&p.kind==='spot'),qty=holds.reduce((n,p)=>n+p.qty,0),avg=qty?holds.reduce((n,p)=>n+p.qty*p.entry,0)/qty:0;
