@@ -25,11 +25,11 @@ function status(){return {busy,error,ready:!!snapshot&&!error&&Date.now()-snapsh
 function session(m){const v=snapshot?.sessionDetails?.[m];if(!v||!status().ready)return {active:false,reason:'disconnected',seconds:null,readOnly:true};const now=snapshot.simulationAt+Math.max(0,performance.now()-receivedMono),seconds=v.next===null?null:Math.max(0,Math.ceil((v.next-now)/1000));return {...v,seconds,active:v.active&&(seconds===null||seconds>0),awaitingConfirmation:seconds===0,readOnly:true}}
 async function daily(id){
  if(!status().ready)throw Error('공통 시장 연결 대기');
- const epoch=snapshot.epoch,day=snapshot.historyDay,key=epoch+':'+day;
+ const epoch=snapshot.epoch,day=snapshot.historyDay,version=snapshot.historyVersion||1,key=epoch+':'+day+':'+version,revisionKey=epoch+'-'+day+(version>=2?'-v'+version:'');
  if(!historyCache||historyCache.key!==key){
   if(!historyPending||historyPending.key!==key){
-   const promise=(async()=>{const m=(await getDocFromServer(doc(db,'marketPublic/history/revisions',epoch+'-'+day))).data();if(!m||m.epoch!==epoch||m.day!==day||!Array.isArray(m.chunks)||m.chunks.length>400)throw Error('공통 과거 시세 준비 중');
-   const chunks=await Promise.all(m.chunks.map(async c=>{const v=(await getDocFromServer(doc(db,'marketPublic/history/revisions',epoch+'-'+day,'chunks',c.id))).data();if(!v||v.epoch!==epoch||v.day!==day||await hash(v.json)!==c.sha256)throw Error('과거 시세 검증 실패');return JSON.parse(v.json)}));
+   const promise=(async()=>{const m=(await getDocFromServer(doc(db,'marketPublic/history/revisions',revisionKey))).data();if(!m||m.epoch!==epoch||m.day!==day||(version>=2&&m.version!==version)||!Array.isArray(m.chunks)||m.chunks.length>400)throw Error('공통 과거 시세 준비 중');
+   const chunks=await Promise.all(m.chunks.map(async c=>{const v=(await getDocFromServer(doc(db,'marketPublic/history/revisions',revisionKey,'chunks',c.id))).data();if(!v||v.epoch!==epoch||v.day!==day||(version>=2&&v.version!==version)||await hash(v.json)!==c.sha256)throw Error('과거 시세 검증 실패');return JSON.parse(v.json)}));
    const rows=chunks.flat();if(rows.length!==m.count)throw Error('과거 시세 누락');return {key,rows:new Map(rows.map(r=>[r.id,r.bars]))}})();
    historyPending={key,promise};
   }
