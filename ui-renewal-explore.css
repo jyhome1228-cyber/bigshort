@@ -1,0 +1,10 @@
+/* R13 — strategy discovery */
+.r13-screen{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:10px 0;min-width:0}
+.r13-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.r13-head strong{font-size:14px;font-weight:600}.r13-head small{font-size:11px}
+.r13-chips{display:flex;gap:5px;flex-wrap:wrap}
+.r13-chips button{border:1px solid var(--line);background:var(--surface-raised);color:var(--text);padding:6px 9px;font-size:12px;border-radius:6px;min-height:32px}
+.r13-chips button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent);font-weight:550}
+.r13-rule{font-size:12px;margin:8px 0 2px;color:var(--text);line-height:1.5}
+.r13-screen>small{font-size:11px;display:block;line-height:1.45;color:var(--muted)}
+@media(max-width:900px){.r13-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}.r13-chips button{flex:none;min-height:44px}.r13-rule{font-size:13px}}
