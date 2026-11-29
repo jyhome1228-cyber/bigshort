@@ -44,3 +44,37 @@ const p=await readIPO(tx,id),now=Date.now(),acc=a.data(),sub=u.data(),agg=t.data
 exports.subscribeIPO=onCall(options,req=>ipoChange(req,false));
 exports.cancelIPO=onCall(options,req=>ipoChange(req,true));
 exports.settleIPO=onCall(options,async req=>{const {uid,id}=ipoArgs(req),account=db.doc('accounts/'+uid),order=account.collection('ipoSubscriptions').doc(id),total=db.doc('marketOperations/ipo-'+id),position=account.collection('positions').doc('ipo-'+id),ledger=account.collection('ledger').doc('ipo-'+id);return db.runTransaction(async tx=>{let [a,u,t,pos,l]=await Promise.all([tx.get(account),tx.get(order),tx.get(total),tx.get(position),tx.get(ledger)]);const acc=a.data(),sub=u.data(),agg=t.data();if(sub?.status==='settled')return sub.result;if(!acc||!sub||sub.status!=='reserved'||!agg||acc.marketEpoch!==sub.epoch||agg.epoch!==sub.epoch||pos.exists||l.exists)throw new HttpsError('failed-precondition','청약 기록을 확인하세요.');const p=await readIPO(tx,id);if(p.epoch!==sub.epoch||p.status!=='listed'||p.simulationAt<sub.list||Date.now()<sub.list||!Number.isSafeInteger(agg.demand)||agg.demand<sub.qty)throw new HttpsError('failed-precondition','배정 대기 중입니다.');const demand=agg.frozenDemand??agg.demand,allocated=ipoAllocation(sub.qty,sub.supply,demand),refund=(sub.qty-allocated)*sub.price,result={id,allocated,refund,demand,supply:sub.supply};if(!Number.isSafeInteger(acc.cash+refund))throw new HttpsError('failed-precondition','잔액 확인 필요');tx.set(total,{...agg,frozen:true,frozenDemand:demand});tx.update(account,{cash:acc.cash+refund,version:FieldValue.increment(1)});if(allocated)tx.set(position,{id,kind:'spot',qty:allocated,entry:sub.price,source:'ipo',marketEpoch:sub.epoch});tx.set(ledger,{type:'ipo-settlement',...result,at:FieldValue.serverTimestamp()});tx.update(order,{status:'settled',result});return result})});
+
+// S09: authenticated account bootstrap and consistent private snapshot.
+// Never accept client-supplied balances, holdings or another user's UID.
+exports.openServerAccount=onCall(options,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ const uid=req.auth.uid,ref=db.doc('accounts/'+uid);
+ return db.runTransaction(async tx=>{
+  const existing=await tx.get(ref);
+  if(existing.exists)return {created:false,version:existing.data().version,marketEpoch:existing.data().marketEpoch};
+  const market=(await tx.get(db.doc('marketPublic/current'))).data();
+  if(!market?.ready||typeof market.epoch!=='string'||!Number.isFinite(market.simulationAt)||Math.abs(Date.now()-market.simulationAt)>45000)throw new HttpsError('unavailable','공통 시장 연결을 확인하세요.');
+  const account={schemaVersion:1,marketEpoch:market.epoch,cash:20000000,initialCapital:20000000,version:0,createdAt:FieldValue.serverTimestamp()};
+  tx.create(ref,account);
+  return {created:true,version:0,marketEpoch:market.epoch};
+ });
+});
+exports.getServerAccount=onCall(options,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ const ref=db.doc('accounts/'+req.auth.uid);
+ return db.runTransaction(async tx=>{
+  const a=await tx.get(ref);
+  if(!a.exists)throw new HttpsError('not-found','서버 계좌가 아직 개설되지 않았어요.');
+  const [market,positions,orders,subscriptions,ledger]=await Promise.all([
+   tx.get(db.doc('marketPublic/current')),
+   tx.get(ref.collection('positions').limit(501)),
+   tx.get(ref.collection('orders').limit(501)),
+   tx.get(ref.collection('ipoSubscriptions').limit(501)),
+   tx.get(ref.collection('ledger').orderBy('at','desc').limit(50))
+  ]);
+  if([positions,orders,subscriptions].some(s=>s.size>500))throw new HttpsError('resource-exhausted','계좌 조회 범위를 확인해 주세요.');
+  const acc=a.data(),rows=s=>s.docs.map(d=>({...d.data(),recordId:d.id}));
+  return {account:acc,positions:rows(positions),orders:rows(orders),ipoSubscriptions:rows(subscriptions),recentLedger:rows(ledger),marketMatches:market.exists&&market.data().epoch===acc.marketEpoch};
+ },{readOnly:true});
+});
