@@ -1,0 +1,11 @@
+/* R17: shared finance and IPO navigation; gift acquisition history */
+.r17-fin-nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto;scrollbar-width:thin}
+.r17-fin-nav button{flex:1;min-height:42px;white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:13px;font-weight:500;color:var(--muted);padding:8px 10px}
+.r17-fin-nav button[aria-pressed=true]{border-color:var(--accent);color:var(--text);font-weight:600}
+.finance-page .finance-product,.r1409-ipo .ipo-card,.m13-page .m13-card{border:1px solid var(--line);border-radius:8px;box-shadow:none}
+.finance-page .finance-product-info,.r1409-ipo .ipo-identity>div,.m13-page .m13-identity>div{min-width:0}
+.finance-page .finance-rate strong,.finance-page .finance-big strong,.r1409-ipo .ipo-price strong,.m13-page .m13-price strong{font-variant-numeric:tabular-nums;letter-spacing:0;font-weight:600;overflow-wrap:anywhere}
+.r1409-ipo .ipo-dates b,.m13-page .m13-dates b{font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.r1409-ipo .ipo-apply,.m13-page [data-ipo-start]{min-height:40px;border-radius:8px}
+.r17-gift-label{color:var(--accent)!important}.r17-gift-note{padding:9px;background:var(--soft);color:var(--accent);border-radius:6px;font-size:12px;margin:8px 0}
+@media(max-width:900px){.r17-fin-nav button{flex:none;min-height:44px}.m13-page [data-ipo-start]{min-height:44px}}
