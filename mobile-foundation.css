@@ -13,7 +13,7 @@
  .panel>*,.layout>*,.trade-workspace>*,.account-assets>*,.account-kpis>*,.ipo-summary>*,.cal-summary>*,.finance-overview>*{min-width:0}
  .panel img,#app img{max-width:100%;height:auto}
  canvas{display:block;max-width:100%}
- input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{min-width:0;max-width:100%;font-size:16px}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{min-width:0;max-width:100%;font-size:calc(16px + var(--nine-mobile-type-step,0px))}
  input[type=range]{max-width:100%;min-width:0}
  button{min-width:0}button:disabled{cursor:not-allowed}
  .scroll,.table-scroll,.rank-table-wrap,.account-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
@@ -44,7 +44,7 @@
 }
 @media(max-width:360px){
  .mobile-trade-dock{gap:4px;padding-inline:8px}
- .mobile-trade-dock button{font-size:12px}
+ .mobile-trade-dock button{font-size:calc(12px + var(--nine-mobile-type-step,0px))}
  .ipo-summary,.cal-summary,.rank-summary{gap:5px}
  .ipo-summary>div,.cal-summary>div,.rank-summary .panel{padding:8px}
  .ipo-summary b,.cal-summary strong,.rank-summary strong{overflow-wrap:anywhere}
