@@ -20,6 +20,26 @@ function queueNews(s,id,eventId,impact,level,now){if(!Number.isFinite(impact)||!
 function consumeNews(s,id){let rows=s.newsImpact?.byId?.[id];if(!rows?.length)return {drift:0,volume:1};let proposed=rows.map(v=>{let half=v.duration/3,portion=1-Math.exp(-Math.LN2*3000/half);return v.age===0?v.remaining*.18:v.age+3000>=v.duration?v.remaining:v.remaining*portion});let absolute=proposed.reduce((n,x)=>n+Math.abs(x),0),scale=absolute>.025?.025/absolute:1,drift=0;rows.forEach((v,i)=>{let x=proposed[i]*scale;v.remaining-=x;v.age+=3000;drift+=x});s.newsImpact.byId[id]=rows.filter(v=>Math.abs(v.remaining)>1e-7);if(!s.newsImpact.byId[id].length)delete s.newsImpact.byId[id];return {drift,volume:1+Math.min(2.5,absolute*60+rows.reduce((n,v)=>n+Math.abs(v.remaining),0)*4)}}
 function newsLevel(n){return n.category==='공식 공시'&&Math.abs(n.impact||0)>=.055?'중대 공시':n.importance||'일반'}
 function spreadNews(s,bases,events,now){for(let n of events){if(!n.newsImpactQueued||n.id==='ALL'||!n.impact||n.report||n.category==='미확인 소문')continue;let b=bases.find(v=>v[1]===n.id),level=newsLevel(n);if(!b||!['속보','중대 공시','주요'].includes(level))continue;let peers=bases.filter(v=>v[1]!==n.id&&v[3]===b[3]&&['KR','US'].includes(v[0])&&s.assets[v[1]]&&!s.assets[v[1]].dead&&!s.assets[v[1]].unlisted);let shared=level==='주요'?.08:.16;for(let peer of peers)queueNews(s,peer[1],n.eventId+':peer',n.impact*shared,level,now);n.affected=[...new Set([...(n.affected||[n.id]),...peers.map(v=>v[1])])];n.spillover=peers.length}}
+
+// Stable fictional VIX history, anchored once per saved market. Never regenerate live days.
+function ensureVix(s,now){
+ const e=s.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
+ e.indices??={};e.indexPrev??={};const d=day(now),start=d*86400000-32400000;
+ let v=e.volatilityIndex??={variance:0,level:20};
+ if(!Array.isArray(v.seedDaily)||!v.seedDaily.length){
+  let seed=hash('NINE-VIX-v2:'+d),random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),x=19,shock=0,rows=[];
+  for(let k=d-365;k<d;k++){if(random()<.035)shock+=8+random()*22;shock*=.83;x=clamp(x+(18-x)*.13+(random()-.5)*5+shock*.12,9,85);rows.push([k,Math.round(x*100)/100])}
+  const anchor=Number.isFinite(e.indices[5])&&Number.isFinite(v.level)?clamp(v.level,9,90):rows.at(-1)[1];
+  const delta=anchor-rows.at(-1)[1];v.seedDaily=rows.map(([k,p])=>[k,Math.round(clamp(p+delta,9,90)*100)/100]);
+  v.seedDay=d;v.level=anchor;e.indices[5]=anchor;e.indexPrev[5]=v.seedDaily.at(-1)[1];
+  // Backfill today's earlier points, marked as synthetic. End at the existing level.
+  const elapsed=Math.max(0,now-start),count=Math.min(144,Math.floor(elapsed/600000)),ticks=[];
+  for(let i=0;i<count;i++){const t=start+i*600000,f=i/Math.max(1,count);const noise=(random()-.5)*1.8;const p=clamp(e.indexPrev[5]+(anchor-e.indexPrev[5])*f+Math.sin(i*.34)*1.1*(1-f)+noise*(1-f),9,90);ticks.push([t,Math.round(p*100)/100,true])}
+  v.seedTicks=ticks;
+ }
+ return v;
+}
+
 function step(state,bases,now=Date.now(),rng=Math.random){
 let e=state.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
 let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
@@ -48,8 +68,8 @@ for(const b of bases.filter(b=>b[0]==='ETF')){let a=state.assets[b[1]],ss=etf[b[
 for(const b of bases){if(!active[b[1]])continue;let a=state.assets[b[1]];for(const l of LEVS){let z=state.assets[key(b[1],l)];if(!z||z.dead||z.unlisted)continue;let p=z.prev*(1+l*(a.p/a.prev-1));if(p<=0){let id=key(b[1],l);for(let o of [...(state.orders||[])])if(o.id===id)root.NineBook?.cancel(state,o.n);for(let pos of [...state.positions])if(pos.id===id){let basis=pos.kind==='spot'?pos.qty*pos.entry:pos.margin;root.NineStats?.record(state,now,id,'레버리지 상품 가치 소진',-basis,basis);state.positions=state.positions.filter(x=>x!==pos)}z.dead=true;z.terminalPrice=0;delete state.exitRules?.[id];delete state.alerts?.targets?.[id];root.NineAlerts?.add(state,'risk','레버리지 상품 거래 종료',b[2]+' '+l+'배 · 가치 0원 정산',now,id,null,'account');events.push({id,title:b[2]+' '+l+'배 상품 가치 소진',category:'공식 공시',timestamp:now,body:'일일 추종 수익률이 -100%에 도달해 거래가 종료됐어요.'});p=.01}update(z,clamp(p,.01,1e12),Math.floor(rng()*200))}}
 const kr=members('KR'),us=members('US'),sets=[kr.filter(b=>hash(b[1])%3!==0),kr.filter(b=>hash(b[1])%3===0),us.filter(b=>['AI','반도체','소프트웨어','로봇','바이오'].includes(b[3])),us,us.filter(b=>hash(b[1])%3===0)],starts=[2500,850,15000,5000,38000];sets.forEach((bs,i)=>{e.indices[i]??=starts[i];e.indexPrev[i]??=e.indices[i];e.indices[i]*=1+basket(bs)});
 // Fictional VIX-style indicator: smoothed realized index movement and market stress.
-let vix=e.volatilityIndex??={variance:0,level:20};let moves=[basket(kr),basket(us)].map(Math.abs),sample=(moves[0]+moves[1])/2;vix.variance=.97*vix.variance+.03*sample*sample;let stress=({normal:0,boom:0,bubble:6,stress:12,crash:28,recession:9,recovery:3})[state.cycle?.phase]||0;let target=clamp(10+Math.sqrt(vix.variance)*22000+stress,9,90);vix.level=clamp(vix.level*.96+target*.04,9,90);e.indices[5]=vix.level;e.indexPrev[5]??=20;
+let vix=ensureVix(state,now);let moves=[basket(kr),basket(us)].map(Math.abs),sample=(moves[0]+moves[1])/2;vix.variance=.97*vix.variance+.03*sample*sample;let stress=({normal:0,boom:0,bubble:6,stress:12,crash:28,recession:9,recovery:3})[state.cycle?.phase]||0;let target=clamp(10+Math.sqrt(vix.variance)*22000+stress,9,90);vix.level=clamp(vix.level*.96+target*.04,9,90);e.indices[5]=vix.level;e.indexPrev[5]??=20;
 if(root.NineCycle)events.push(...root.NineCycle.check(state,now));return events;
 }
-root.ThehanMarket={ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
+root.ThehanMarket={ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
 })(typeof window==='undefined'?globalThis:window);
