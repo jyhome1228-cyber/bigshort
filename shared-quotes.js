@@ -1,7 +1,7 @@
 import './firebase-client.js';
 import {doc,getDocFromServer} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 const db=window.NineFirebase.db;
-let snapshot=null,error='',busy=false,lastSuccess=0;
+let snapshot=null,error='',busy=false,lastSuccess=0,receivedMono=0;
 async function hash(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('')}
 async function poll(){if(busy)return;busy=true;try{
  if(!window.NineFirebase.auth.currentUser)throw Error('로그인이 필요해요.');
@@ -18,6 +18,8 @@ async function poll(){if(busy)return;busy=true;try{
  }));
  const assets=Object.create(null);for(const q of results.flat()){if(typeof q.id!=='string'||Object.hasOwn(assets,q.id)||!Number.isFinite(q.p)||q.p<0||!Number.isFinite(q.prev)||q.prev<=0)throw Error('종목 데이터 오류');assets[q.id]=q}
  if(Object.keys(assets).length!==m.count)throw Error('종목 수 불일치');
- snapshot={...m,assets};lastSuccess=Date.now();error='';
+ snapshot={...m,assets};receivedMono=performance.now();lastSuccess=Date.now();error='';
  }catch(e){error=e.message||'시장 연결 실패'}finally{busy=false;window.dispatchEvent(new Event('nine-shared-quotes'))}}
-window.NineSharedQuotes={poll,get:()=>snapshot,status:()=>({busy,error,ready:!!snapshot&&!error&&Date.now()-snapshot.simulationAt<=45000&&Date.now()-lastSuccess<=45000,readOnly:true})};
+function status(){return {busy,error,ready:!!snapshot&&!error&&Date.now()-snapshot.simulationAt<=45000&&Date.now()-lastSuccess<=45000,readOnly:true}}
+function session(m){const v=snapshot?.sessionDetails?.[m];if(!v||!status().ready)return {active:false,reason:'disconnected',seconds:null,readOnly:true};const now=snapshot.simulationAt+Math.max(0,performance.now()-receivedMono),seconds=v.next===null?null:Math.max(0,Math.ceil((v.next-now)/1000));return {...v,seconds,active:v.active&&(seconds===null||seconds>0),awaitingConfirmation:seconds===0,readOnly:true}}
+window.NineSharedQuotes={poll,get:()=>snapshot,status,session};
