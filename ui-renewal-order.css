@@ -1,0 +1,23 @@
+/* R12: clear order quote, estimated settlement and actual receipt */
+.r12-estimate{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.r12-order-row,.r12-sale-profit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:12px}
+.r12-order-row span,.r12-sale-profit span{color:var(--muted)}
+.r12-order-row b,.r12-sale-profit b{text-align:right;font-weight:550;overflow-wrap:anywhere}
+.r12-order-sub{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.r12-sale-profit{border-top:1px solid var(--line);padding:10px 0}
+.r12-sale-profit b{font-size:16px}
+.r12-order-total{background:var(--surface-raised);border-radius:8px;padding:12px;margin-top:8px}
+.r12-order-total span,.r12-order-total strong{display:block;overflow-wrap:anywhere}
+.r12-order-total span{font-size:12px;color:var(--muted)}
+.r12-order-total strong{font-size:22px;font-weight:600;letter-spacing:0;text-align:right}
+.r12-order-note,.r12-order-error{font-size:11px;line-height:1.5;margin:8px 0;color:var(--muted)}
+.r12-order-error{color:var(--danger);padding:8px;background:var(--surface-raised);border-radius:6px}
+#spotSides button[data-order=buy][aria-pressed=true]{background:var(--nine-buy);color:#fff;border-color:transparent}
+#spotSides button[data-order=sell][aria-pressed=true]{background:var(--nine-sell);color:#fff;border-color:transparent}
+#trade:disabled{opacity:.55;cursor:not-allowed}
+#orderConfirmDialog .confirm-sale-result{display:flex;justify-content:space-between;gap:8px;padding:10px 0}
+#m10ReceiptDialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:22px;overflow:auto}
+#m10ReceiptDialog::backdrop{background:#0008}
+#m10ReceiptDialog .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#m10ReceiptDialog .confirm-actions button{margin:0;min-height:44px}
+@media(max-width:900px){.r12-order-row,.r12-sale-profit{font-size:13px}.r12-order-total strong{font-size:24px}}
