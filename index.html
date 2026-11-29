@@ -686,7 +686,7 @@ function applyNineRoute(route){
 window.addEventListener('pagehide',()=>{
  const route=nineRouteSnapshot();
  if(!route)return;
- history.replaceState({...history.state,nineOwner:profile,nineRoute:route,nineView:{scroll:window.scrollY,pane:document.querySelector('.detail-main')?.dataset.stockPane,days:quickDays}},'',location.href);
+ history.replaceState({...history.state,nineOwner:profile,nineRoute:route,nineView:{scroll:window.scrollY,pane:document.querySelector('.detail-main')?.dataset.stockPane,chartDays:quickDays}},'',location.href);
 });
 function nineHistorySync(){
  const saved=history.state;
@@ -694,7 +694,8 @@ function nineHistorySync(){
   applyNineRoute(saved.nineRoute);
   const view=saved.nineView;
   if(view){
-   if([0,1,7,90,365,1825].includes(view.days))quickDays=view.days;
+   const restoredDays=view.chartDays??(view.days===1?365:view.days);
+   if([0,1,7,90,365,1825].includes(restoredDays))quickDays=restoredDays;
    detailedMobileChart=false;
    requestAnimationFrame(()=>{
     if(page!==saved.nineRoute.page)return;
@@ -970,7 +971,7 @@ function bindNineChart(c){
  c.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','+','-','Home','End'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')chartPan(5);else if(e.key==='ArrowRight')chartPan(-5);else if(e.key==='+')chartZoom(.8);else if(e.key==='-')chartZoom(1.25);else{chartView.offset=e.key==='Home'?Math.max(0,chartView.total-chartView.count):0;drawNineChart()}});
 }
 
-let quickDays=1, detailedMobileChart=false;
+let quickDays=365, detailedMobileChart=false;
 document.addEventListener('click',event=>{
  const control=event.target.closest('#chartDetailSwitch,#quickCandle,.quick-periods [data-span]');
  if(!control)return;
@@ -989,7 +990,7 @@ function drawQuickPeriod(){
  box.parentNode.querySelectorAll('[data-span]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.span)===quickDays)));
  if(!bars.length){box.textContent='이 기간에 기록된 시세가 없어요.';return}
  if(bars.length===1){
-  box.innerHTML='<strong>'+chartPrice(bars[0].c)+'원</strong><p>첫 시세가 기록됐어요. 다음 시세부터 가격 흐름을 표시해요.</p>';
+  box.innerHTML='<strong>'+chartPrice(bars[0].c)+'원</strong><p>선택한 기간에 기록된 시세가 한 건이에요.</p>';
   return;
  }
  const prices=bars.map(b=>b.c),low=Math.min(...prices),high=Math.max(...prices);
