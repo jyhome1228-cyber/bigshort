@@ -186,3 +186,54 @@ exports.refreshUnifiedRanking=onSchedule({region:'asia-northeast3',schedule:'eve
  },{readOnly:true});
  await db.runTransaction(async tx=>{const prior=(await tx.get(target)).data(),market=(await tx.get(pointer)).data();if(market?.epoch!==snapshot.epoch||Date.now()-snapshot.simulationAt>120000)return;if(prior?.epoch===snapshot.epoch&&(prior.revision>snapshot.revision||prior.calculatedAt>=snapshot.calculatedAt))return;tx.set(target,{...snapshot,publishedAt:FieldValue.serverTimestamp()})});
 });
+
+// S12: privacy-checked investor detail at the published ranking revision.
+exports.getInvestorDetail=onCall(options,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ if(process.env.NINESTOCK_UNIFIED_RANKING!=='1')throw new HttpsError('unavailable','투자자 정보 준비 중입니다.');
+ const id=req.data?.id;
+ if(typeof id!=='string'||! /^(?:SIM-\d{2,4}|MEM-[a-f0-9]{24})$/.test(id))throw new HttpsError('invalid-argument','투자자 정보를 확인하세요.');
+ return db.runTransaction(async tx=>{
+  const ranking=(await tx.get(db.doc('rankings/current'))).data();
+  if(!ranking||!Number.isFinite(ranking.simulationAt)||Math.abs(Date.now()-ranking.simulationAt)>120000)throw new HttpsError('unavailable','순위 갱신 중입니다.');
+  const row=ranking.rows?.find(v=>v.id===id);
+  if(!row||rankHidden(row.name))throw new HttpsError('not-found','투자자를 찾을 수 없어요.');
+  const rev=db.doc('marketPublic/current/revisions/'+ranking.epoch+'-'+ranking.revision),meta=(await tx.get(rev)).data();
+  if(!meta||meta.epoch!==ranking.epoch||meta.revision!==ranking.revision)throw new HttpsError('unavailable','시장 기록 갱신 중입니다.');
+  async function read(ref,m){const d=(await tx.get(ref)).data();if(!d||d.epoch!==ranking.epoch||d.revision!==ranking.revision||typeof d.json!=='string'||createHash('sha256').update(d.json).digest('hex')!==m.sha256)throw new HttpsError('unavailable','시장 기록 검증 중입니다.');return JSON.parse(d.json)}
+  const prices=new Map();
+  for(const m of meta.shards||[])for(const q of await read(rev.collection('quotes').doc(m.id),m))prices.set(q.id,q);
+  if(prices.size!==meta.count)throw new HttpsError('unavailable','시세 확인 중입니다.');
+  let holdings=[],trades=[],cash=0,reservedCash=0,ipoCash=0,realized=null,style=null,risk=null,initialCapital=0,detailAt=ranking.simulationAt,ledgerComplete=false;
+  if(row.kind==='simulated'){
+   let v;
+   for(const m of (meta.disclosures||[]).filter(m=>m.kind==='investors')){v=(await read(rev.collection('disclosures').doc(m.id),m)).find(x=>x.id===id);if(v)break}
+   if(!v||rankHidden(v.name))throw new HttpsError('not-found','투자자를 찾을 수 없어요.');
+   holdings=v.holdings||[];trades=v.trades||[];cash=v.cash;realized=Number.isFinite(v.realized)?v.realized:null;style=v.style||null;risk=v.risk||null;initialCapital=v.initialCapital;
+  }else{
+   const eligible=await tx.get(db.collection('accounts').where('rankingEligible','==',true).limit(201));
+   if(eligible.size>200)throw new HttpsError('unavailable','투자자 정보 갱신 중입니다.');
+   const doc=eligible.docs.find(d=>'MEM-'+createHash('sha256').update('ninestock-ranking:'+d.id).digest('hex').slice(0,24)===id),a=doc?.data();
+   if(!a||a.rankingVisible!==true||a.portfolioVisible!==true||a.testAccount===true||a.accountReconciled!==true||a.marketEpoch!==ranking.epoch||a.deposit||a.loanLow||a.loanHigh||a.debt||a.margin)throw new HttpsError('permission-denied','공개된 포트폴리오가 없어요.');
+   const [profile,positions,orders,ipos,ledger]=await Promise.all([tx.get(db.doc('nicknameOwners/'+doc.id)),tx.get(doc.ref.collection('positions').limit(501)),tx.get(doc.ref.collection('orders').where('status','==','pending').limit(501)),tx.get(doc.ref.collection('ipoSubscriptions').where('status','==','reserved').limit(501)),tx.get(doc.ref.collection('ledger').orderBy('at','desc').limit(501))]);
+   if(rankHidden(profile.data()?.nickname)||[positions,orders,ipos].some(s=>s.size>500))throw new HttpsError('unavailable','포트폴리오 확인 중입니다.');
+   cash=a.cash;initialCapital=a.initialCapital;detailAt=Date.now();
+   for(const d of positions.docs){const v=d.data(),q=prices.get(v.id);if(v.kind!=='spot'||v.marketEpoch!==ranking.epoch||!Number.isSafeInteger(v.qty)||v.qty<=0||!Number.isFinite(v.entry)||v.entry<0||!q||q.dead||q.unlisted)throw new HttpsError('unavailable','보유 자산 확인 중입니다.');holdings.push({id:v.id,qty:v.qty,entry:v.entry,price:q.p})}
+   for(const d of orders.docs){const v=d.data();if(v.marketEpoch!==ranking.epoch||!Number.isSafeInteger(v.reservedCash)||v.reservedCash<0)throw new HttpsError('unavailable','예약금 확인 중입니다.');if(v.side==='buy')reservedCash+=v.reservedCash}
+   for(const d of ipos.docs){const v=d.data();if(v.epoch!==ranking.epoch||!Number.isSafeInteger(v.qty)||v.qty<0||!Number.isSafeInteger(v.price)||v.price<1)throw new HttpsError('unavailable','청약금 확인 중입니다.');ipoCash+=v.qty*v.price}
+   ledgerComplete=ledger.size<=500;
+   trades=ledger.docs.slice(0,500).map(d=>d.data()).filter(v=>v.type==='spot-fill'&&v.marketEpoch===ranking.epoch).map(v=>({id:v.id,side:v.side,qty:v.qty,price:v.price,amount:v.gross,profit:v.profit,at:v.at?.toMillis?.()||0}));
+   if(ledgerComplete)realized=trades.reduce((n,t)=>n+(Number.isFinite(t.profit)?t.profit:0),0);
+  }
+  if(!Number.isFinite(cash)||cash<-.001||!Number.isFinite(initialCapital)||initialCapital<=0)throw new HttpsError('unavailable','투자자 자산 확인 중입니다.');
+  const groups=new Map(),profits=new Map();
+  for(const h of holdings){if(!Number.isSafeInteger(h.qty)||h.qty<=0||!Number.isFinite(h.entry)||h.entry<0||!Number.isFinite(h.price)||h.price<0)throw new HttpsError('unavailable','보유 종목 확인 중입니다.');const g=groups.get(h.id)||{id:h.id,qty:0,cost:0,value:0};g.qty+=h.qty;g.cost+=h.qty*h.entry;g.value+=h.qty*h.price;groups.set(h.id,g)}
+  const cleanTrades=trades.filter(t=>typeof t.id==='string'&&['buy','sell'].includes(t.side)&&Number.isSafeInteger(t.qty)&&t.qty>0&&Number.isFinite(t.price)&&t.price>=0&&Number.isFinite(t.at)&&t.at>0).sort((a,b)=>b.at-a.at);
+  for(const t of cleanTrades){if(t.side==='sell'&&Number.isFinite(t.profit))profits.set(t.id,(profits.get(t.id)||0)+t.profit)}
+  const equity=cash+reservedCash+ipoCash+[...groups.values()].reduce((n,g)=>n+g.value,0);
+  const round=n=>Math.round(n),rate=(n,d)=>d>0?Math.round(n/d*10000)/100:null,name=k=>prices.get(k)?.name||k;
+  const items=[...groups.values()].map(g=>({id:g.id,name:name(g.id),qty:g.qty,average:Math.round(g.cost/g.qty*100)/100,value:round(g.value),unrealized:round(g.value-g.cost),returnRate:rate(g.value-g.cost,g.cost),weight:rate(g.value,equity)})).sort((a,b)=>b.value-a.value);
+  const contributions=[...new Set([...groups.keys(),...profits.keys()])].map(k=>{const g=groups.get(k),u=g?g.value-g.cost:0,r=profits.get(k)||0;return {id:k,name:name(k),unrealized:round(u),recordedRealized:round(r),recordedTotal:round(u+r)}}).sort((a,b)=>b.recordedTotal-a.recordedTotal||a.id.localeCompare(b.id));
+  return {id:row.id,name:row.name,kind:row.kind,label:row.label,rank:row.rank,rankingEquity:row.equity,equity:round(equity),initialCapital,cash:round(cash),reservedCash,ipoCash,returnRate:rate(equity-initialCapital,initialCapital),unrealized:round([...groups.values()].reduce((n,g)=>n+g.value-g.cost,0)),realized,style,risk,holdings:items.slice(0,100),holdingCount:items.length,contributions:contributions.slice(0,100),contributionScope:ledgerComplete?'available-ledger':'recent-records',trades:cleanTrades.slice(0,20).map(t=>({id:t.id,name:name(t.id),side:t.side,qty:t.qty,price:t.price,at:t.at,amount:Number.isFinite(t.amount)?round(t.amount):round(t.qty*t.price),profit:Number.isFinite(t.profit)?round(t.profit):null})),revision:ranking.revision,simulationAt:ranking.simulationAt,detailAt};
+ },{readOnly:true});
+});
