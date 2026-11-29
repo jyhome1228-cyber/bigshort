@@ -1037,7 +1037,8 @@ function drawQuickPeriod(){
  const center=(high+low)/2;
  const range=Math.max(high-low,short?center*.015:0);
  const y=price=>range?114-152*(price-center)/range:114;
- const x=index=>6+288*index/(prices.length-1);
+ const elapsed=quickDays===1?Math.max(0,Math.min(1,(bars.at(-1).t-midnight)/dayMs)):1;
+ const x=index=>6+288*elapsed*index/(prices.length-1);
  const path=prices.map((price,index)=>(index?'L':'M')+x(index)+' '+y(price)).join(' ');
  const color=prices.at(-1)>prices[0]?'var(--up)':prices.at(-1)<prices[0]?'var(--down)':'var(--muted)';
  function label(price,title,offset){
