@@ -1071,9 +1071,20 @@ let bootTimer=setTimeout(()=>{let e=document.getElementById('nineBootText');if(e
 try{await import('./firebase-client.js?v=admin1')}catch(e){console.error('Firebase startup',e);window.NineAuthUser=null}
 clearTimeout(bootTimer);
 try{
- if(window.NineAuthUser&&new URLSearchParams(location.search).get('market')==='shared'){
+ let common=new URLSearchParams(location.search).get('market')==='shared',activated=false;
+ if(window.NineAuthUser){
+  try{activated=localStorage.getItem('nine-common-market-cutover')==='1'}catch{}
+  try{
+   await import('./shared-quotes.js?v=firebase-minute1');
+   const rollout=await Promise.race([window.NineSharedQuotes.rollout(),new Promise((_,reject)=>setTimeout(()=>reject(Error('market connection timeout')),5000))]);
+   if(rollout.active){activated=true;try{localStorage.setItem('nine-common-market-cutover','1')}catch{}}
+  }catch(e){console.warn('Common market rollout check',e.message)}
+  common=common||activated;
+ }
+ window.NineCommonMarketActivated=activated;
+ if(window.NineAuthUser&&common){
   document.body.classList.add('b02-common-mode');
-  await import('./main-common-market.js?v=b08');
+  await import('./main-common-market.js?v=firebase-minute1');
  }else{
   for(const source of document.querySelectorAll('script[data-nine-start]')){const script=document.createElement('script');script.textContent=source.textContent;document.body.appendChild(script)}
   if(window.NineAuthUser){const banner=document.createElement('div');banner.className='b02-mode-banner';const label=document.createElement('span');label.textContent='개별 베타 시장 · 계정별 시세가 다를 수 있어요.';const link=document.createElement('a');link.href='?market=shared';link.textContent='공통 시장 테스트';banner.append(label,link);document.querySelector('header')?.after(banner)}
