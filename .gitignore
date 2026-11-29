@@ -1,2 +1,4 @@
 .market-data/
 node_modules/
+functions/market-engine/
+functions/.env*
