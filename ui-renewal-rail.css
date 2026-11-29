@@ -1,0 +1,39 @@
+/* R04 — desktop account rail; mobile navigation remains unchanged. */
+@media(min-width:901px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page):not(.detail-page) main{display:grid!important;grid-template-columns:minmax(0,1fr) var(--nine-sidebar-width,280px)!important;align-items:start}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page):not(.detail-page) main>aside{display:block!important;position:sticky!important;top:calc(var(--header-height,56px) + 12px);margin:0!important;max-height:calc(100dvh - var(--header-height,56px) - 24px)!important;overflow:auto!important;scrollbar-width:thin}
+ #personalStocks{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+ #personalStocks .panel.nine-personal-card{border:0;border-radius:0;margin:0;padding:12px;box-shadow:none;background:transparent}
+ #personalStocks .nine-personal-head{gap:5px;margin-bottom:8px}
+ #personalStocks .nine-personal-head h2{font-size:14px;font-weight:600;margin:0}
+ #personalStocks .nine-personal-head button{font-size:12px;white-space:nowrap;padding:3px}
+ #personalStocks .personal-stock-row{padding:5px 0;gap:4px}
+ #personalStocks .personal-stock-link{min-width:0;gap:6px}
+ #personalStocks .nine-stock-name{min-width:0}
+ #personalStocks .nine-stock-name b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+ #personalStocks .personal-stock-value b{font-size:12px;white-space:nowrap}
+ #personalStocks .personal-stock-value small{font-size:11px;white-space:nowrap}
+ #personalStocks .personal-stock-row .brandicon{width:25px;height:25px;flex-basis:25px}
+ #personalStocks .watch-toggle{width:25px;min-width:25px;padding:0;font-size:15px}
+ #personalStocks #watch,#personalStocks #nineHoldRows{max-height:none;overflow:visible}
+ #personalStocks .nine-hold-summary{padding:9px;margin:0 0 8px}
+ #r04RailBalance{padding:14px 12px;border-bottom:1px solid var(--line)}
+ #r04RailBalance small{display:block;color:var(--muted);font-size:11px}
+ #r04RailBalance strong{display:block;font-size:20px;font-weight:600;letter-spacing:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ #r04RailBalance .r04-balance-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+ #r04RailBalance .r04-balance-grid div{background:var(--surface-raised);padding:8px;border-radius:6px}
+ #r04RailBalance .r04-balance-grid b{display:block;font-size:14px;font-weight:550;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ #r04RailTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+ #r04RailTabs button{background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;padding:9px 3px;color:var(--muted);font-size:12px;min-width:0}
+ #r04RailTabs button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+ #personalStocks [hidden]{display:none!important}
+ .r04-fill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+ .r04-fill b,.r04-fill small{display:block;font-size:12px;overflow-wrap:anywhere}
+ .r04-fill small{font-size:11px;color:var(--muted)}
+ .r04-fill>span:last-child{text-align:right}
+ #r04RailOrders{padding:10px 12px}
+ #r04RailOrders h3{font-size:13px;margin:5px 0}
+ #r04RailOrders .r04-order-links{display:flex;gap:6px;margin-bottom:6px}
+ #r04RailOrders .r04-order-links button{flex:1;font-size:11px;padding:6px 3px}
+}
+@media(max-width:900px){#r04RailBalance,#r04RailTabs,#r04RailOrders{display:none!important}}
