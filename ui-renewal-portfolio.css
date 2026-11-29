@@ -1,0 +1,22 @@
+/* R14: portfolio visual hierarchy, asset donut, holding list */
+.r14-allocation-grid{display:grid;grid-template-columns:minmax(104px,135px) minmax(0,1fr);align-items:center;gap:14px}
+.r14-ring{position:relative;min-width:0}.r14-ring svg{display:block;width:100%;height:auto}
+.r14-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.r14-ring small{font-size:10px}.r14-ring b{font-size:13px;font-weight:600;max-width:74%;text-align:center;overflow-wrap:anywhere}
+.r14-allocation-list>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.r14-allocation-list span{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+.r14-allocation-list i{width:8px;height:8px;border-radius:50%;flex:none}
+.r14-allocation-list b{text-align:right;font-weight:550;overflow-wrap:anywhere}
+.r14-allocation-list small{text-align:right;font-size:11px}
+.r14-debt,.r14-weight{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:9px 0}
+.r14-debt b,.r14-weight b{font-weight:550;color:var(--text)}
+.r14-holding-sort{display:flex;justify-content:flex-end;margin:6px 0}
+.r14-holding-sort select{font-size:12px;padding:5px 8px}
+.portfolio-full-chart{width:100%;height:auto;display:block}
+.r14-overview{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.r14-overview .panel{height:100%;box-sizing:border-box;margin:0}
+.phase3-holdings .account-quote{font-variant-numeric:tabular-nums;letter-spacing:0}
+@media(min-width:901px){.portfolio-mode .phase3-holding-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.portfolio-mode .account-holding{padding:12px}.portfolio-mode .account-holding .tabs button{font-size:12px}}
+@media(max-width:1350px){.r14-overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.r14-allocation-grid{grid-template-columns:100px minmax(0,1fr);gap:8px}.r14-allocation-list>div{font-size:11px;gap:3px}.r14-holding-sort select{min-height:44px}.r14-ring b{font-size:11px}}
+@media(max-width:360px){.r14-allocation-grid{grid-template-columns:1fr}.r14-ring{width:120px;margin:auto}}
