@@ -78,3 +78,66 @@ exports.getServerAccount=onCall(options,async req=>{
   return {account:acc,positions:rows(positions),orders:rows(orders),ipoSubscriptions:rows(subscriptions),recentLedger:rows(ledger),marketMatches:market.exists&&market.data().epoch===acc.marketEpoch};
  },{readOnly:true});
 });
+
+// S10: spot order foundation. Disabled until account migration and corporate-action reconciliation are deployed.
+function spotError(message){throw new HttpsError('failed-precondition',message)}
+function spotEnabled(req){if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');if(process.env.NINESTOCK_SERVER_SPOT!=='1')spotError('서버 거래 준비 중입니다.')}
+function spotMoney(n){if(!Number.isSafeInteger(n)||n<0)spotError('거래 금액 범위를 확인하세요.');return n}
+async function spotQuote(tx,id){
+ const ptr=(await tx.get(db.doc('marketPublic/current'))).data(),now=Date.now();
+ if(!ptr?.ready||!Number.isFinite(ptr.simulationAt)||now-ptr.simulationAt>45000||ptr.simulationAt>now+15000||!Array.isArray(ptr.shards))throw new HttpsError('unavailable','시장 연결을 확인하세요.');
+ for(const s of ptr.shards){
+  const d=(await tx.get(db.doc('marketPublic/current/revisions/'+ptr.epoch+'-'+ptr.revision+'/quotes/'+s.id))).data();
+  if(!d||d.epoch!==ptr.epoch||d.revision!==ptr.revision||typeof d.json!=='string'||createHash('sha256').update(d.json).digest('hex')!==s.sha256)throw new HttpsError('unavailable','시세 검증 중입니다.');
+  const q=JSON.parse(d.json).find(v=>v.id===id);
+  if(q)return {q,ptr,now};
+ }
+ throw new HttpsError('not-found','종목을 찾을 수 없어요.');
+}
+exports.submitSpotOrder=onCall(options,async req=>{
+ spotEnabled(req);
+ const {id,requestId,side,kind,qty,limit}=req.data||{};
+ if(typeof id!=='string'||!/^[A-Za-z0-9-]{1,60}$/.test(id)||typeof requestId!=='string'||!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)||!['buy','sell'].includes(side)||!['market','limit'].includes(kind)||!Number.isSafeInteger(qty)||qty<1||qty>1000||(kind==='limit'&&(!Number.isSafeInteger(limit)||limit<1||limit>1e9)))throw new HttpsError('invalid-argument','주문 정보를 확인하세요.');
+ const account=db.doc('accounts/'+req.auth.uid),order=account.collection('orders').doc(requestId),ledger=account.collection('ledger').doc('spot-'+requestId);
+ const signature=JSON.stringify([id,side,kind,qty,kind==='limit'?limit:null]);
+ return db.runTransaction(async tx=>{
+  const [a,o,l,positions,pending]=await Promise.all([tx.get(account),tx.get(order),tx.get(ledger),tx.get(account.collection('positions').where('id','==',id).limit(501)),tx.get(account.collection('orders').where('id','==',id).limit(501))]);
+  if(o.exists){if(o.data().signature!==signature)throw new HttpsError('already-exists','주문 번호가 중복됐어요.');return o.data().result}
+  if(l.exists||positions.size>500||pending.size>500)spotError('계좌 기록 확인이 필요합니다.');
+  const {q,ptr,now}=await spotQuote(tx,id),acc=a.data();
+  if(!acc||acc.marketEpoch!==ptr.epoch||!Number.isSafeInteger(acc.cash)||acc.cash<0)spotError('서버 계좌를 확인하세요.');
+  if(q.dead||q.unlisted||!Number.isFinite(q.p)||q.p<=0||!['KR','US','ETF','COM'].includes(q.market))spotError('거래할 수 없는 종목입니다.');
+  const tick=q.p>=100000?100:q.p>=10000?10:q.p>=100?1:0.01;
+  // S10 uses a simplified single executable quote, not shared depth matching.
+  const price=side==='buy'?Math.ceil((q.p+tick)):Math.floor(q.p-tick);
+  const session=ptr.sessionDetails?.[q.market],open=ptr.sessions?.[q.market]===true&&!(q.haltUntil>now)&&!(session?.scheduledClose<=now&&now<session?.scheduledOpen)&&!(session?.next!=null&&session.next<=now);
+  if(kind==='market'&&(!open||price<1))spotError('현재 시장가 거래가 불가능합니다.');
+  const lots=positions.docs.filter(d=>d.data().kind==='spot');
+  if(lots.some(d=>{const v=d.data();return v.marketEpoch!==ptr.epoch||!Number.isSafeInteger(v.qty)||v.qty<1||!Number.isFinite(v.entry)||v.entry<0}))spotError('보유 자산 확인이 필요합니다.');
+  const held=lots.reduce((n,d)=>n+d.data().qty,0),reserved=pending.docs.filter(d=>d.data().status==='pending'&&d.data().side==='sell').reduce((n,d)=>n+d.data().qty,0);
+  if(side==='sell'&&qty>held-reserved)spotError('매도 가능 수량이 부족합니다.');
+  const fill=open&&price>=1&&(kind==='market'||(side==='buy'?price<=limit:price>=limit));
+  const gross=spotMoney(qty*(fill?price:limit)),fee=spotMoney(Math.ceil(gross*.00015)),cost=spotMoney(gross+fee);
+  let cash=acc.cash,profit=null;
+  if(side==='buy'){if(cash<cost)spotError('주문 가능 금액이 부족합니다.');cash-=cost;if(fill)tx.create(account.collection('positions').doc('spot-'+requestId),{id,kind:'spot',qty,entry:cost/qty,marketEpoch:ptr.epoch,source:'trade'})}
+  else if(fill){let left=qty,basis=0;for(const d of lots){if(!left)break;const v=d.data(),n=Math.min(left,v.qty);basis+=n*v.entry;left-=n;if(n===v.qty)tx.delete(d.ref);else tx.update(d.ref,{qty:v.qty-n})}cash+=gross-fee;profit=Math.round(gross-fee-basis)}
+  spotMoney(cash);
+  const result={orderId:requestId,id,side,kind,qty,status:fill?'filled':'pending',price:fill?price:null,limit:kind==='limit'?limit:null,fee:fill?fee:0,profit,reservedCash:!fill&&side==='buy'?cost:0,revision:ptr.revision,marketEpoch:ptr.epoch};
+  tx.create(order,{...result,signature,result,at:FieldValue.serverTimestamp()});
+  if(fill)tx.create(ledger,{...result,type:'spot-fill',gross,at:FieldValue.serverTimestamp()});
+  tx.update(account,{cash,version:FieldValue.increment(1)});return result;
+ });
+});
+exports.cancelSpotOrder=onCall(options,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ const id=req.data?.orderId;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{16,80}$/.test(id))throw new HttpsError('invalid-argument','주문 번호를 확인하세요.');
+ const account=db.doc('accounts/'+req.auth.uid),order=account.collection('orders').doc(id);
+ return db.runTransaction(async tx=>{
+ const [a,o]=await Promise.all([tx.get(account),tx.get(order)]),acc=a.data(),v=o.data();
+ if(!acc||!v||!v.signature||acc.marketEpoch!==v.marketEpoch)spotError('주문 기록을 확인하세요.');
+ if(v.status==='cancelled')return v.result;
+ if(v.status!=='pending')spotError('취소 가능한 주문이 아닙니다.');
+ const refund=spotMoney(v.reservedCash),cash=spotMoney(acc.cash+refund),result={...v.result,status:'cancelled',reservedCash:0,refund};
+ tx.update(account,{cash,version:FieldValue.increment(1)});tx.update(order,{status:'cancelled',reservedCash:0,result,cancelledAt:FieldValue.serverTimestamp()});return result;
+ });
+});
