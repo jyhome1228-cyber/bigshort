@@ -1,5 +1,5 @@
 'use strict';
-const crypto=require('node:crypto');
+const crypto=require('node:crypto'),history=require('./market-history.cjs');
 const bytes=x=>Buffer.byteLength(JSON.stringify(x));
 function project(state,clock,bases,session){
  const names=new Map(bases.map(b=>[b[1],b]));
@@ -7,24 +7,24 @@ function project(state,clock,bases,session){
  const base=id.replace(/-[LS][1235]$/,''),b=names.get(base);
  const p=a.terminalPrice??a.p,prev=a.prev;
  if(!Number.isFinite(p)||p<0||!Number.isFinite(prev)||prev<=0)throw Error('Invalid public quote '+id);
- return {id,name:b?.[2]||id,market:b?.[0]||'OTHER',sector:b?.[3]||'',p,prev,volume:Number.isFinite(a.volume)?a.volume:0,dead:!!a.dead,unlisted:!!a.unlisted,haltUntil:Number.isFinite(a.haltUntil)?a.haltUntil:0};
+ return {id,name:b?.[2]||id,market:b?.[0]||'OTHER',sector:b?.[3]||'',p,prev,volume:Number.isFinite(a.volume)?a.volume:0,dead:!!a.dead,unlisted:!!a.unlisted,haltUntil:Number.isFinite(a.haltUntil)?a.haltUntil:0,strategies:history.strategies(state.sharedDaily?.rows?.[id]||[],a,clock.last)};
  });
  const shards=[];for(let i=0;i<rows.length;i+=250){const quotes=rows.slice(i,i+250),json=JSON.stringify(quotes);shards.push({id:String(shards.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex'),count:quotes.length})}
  const indices=Array.from({length:5},(_,i)=>Number(state.marketEngine?.indices?.[i]||0));
  const sessions=Object.fromEntries(['KR','US','COM','ETF'].map(m=>[m,session(m,clock.last)&&!(state.cycle?.halts?.[m]>clock.last)]));
- return {schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,shards};
+ const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,shards};
 }
 function createPublisher(db,FieldValue,owner){
  const pointer=db.doc('marketPublic/current'),lease=db.doc('marketOperations/writer');let busy=false;
  async function publish(snapshot){
  if(busy)return false;busy=true;try{
- const {shards,...meta}=snapshot;if(!meta.ready||!shards.length)throw Error('Snapshot not ready');
+ const {shards,daily,historyDay,...meta}=snapshot;if(!meta.ready||!shards.length)throw Error('Snapshot not ready');
  const manifest={...meta,shards:shards.map(({id,sha256,count})=>({id,sha256,count}))};
  const rev=pointer.collection('revisions').doc(meta.epoch+'-'+meta.revision);
  // One atomic transaction; no staged incomplete public revisions.
  if(shards.length>400||bytes(manifest)>750*1024||shards.some(s=>bytes(s)>750*1024))throw Error('Snapshot exceeds bounds');
  await db.runTransaction(async tx=>{
- const [l,p]=await Promise.all([tx.get(lease),tx.get(pointer)]),now=Date.now(),held=l.data(),current=p.data();
+ const historyPointer=db.doc('marketPublic/history'),[l,p,h]=await Promise.all([tx.get(lease),tx.get(pointer),tx.get(historyPointer)]),now=Date.now(),held=l.data(),current=p.data();
  if(held&&held.owner!==owner&&held.expiresAt>now)throw Error('Another writer owns market publication');
  if(current&&current.epoch!==meta.epoch)throw Error('Market epoch mismatch; operator migration required');
  if(current&&current.revision>=meta.revision)return;
@@ -32,7 +32,15 @@ function createPublisher(db,FieldValue,owner){
  const expireAt=new Date(now+3600000);
  for(const s of shards)tx.set(rev.collection('quotes').doc(s.id),{epoch:meta.epoch,revision:meta.revision,json:s.json,sha256:s.sha256,expireAt});
  tx.set(rev,{...manifest,expireAt});
- tx.set(pointer,{...manifest,publishedAt:FieldValue.serverTimestamp()});
+ const prior=h.data();if(prior?.epoch!==meta.epoch||prior?.day!==historyDay){
+ const chunks=[];for(let i=0;i<daily.length;i+=20){let json=JSON.stringify(daily.slice(i,i+20));chunks.push({id:String(chunks.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex')})}
+ if(chunks.length+shards.length>400||chunks.some(c=>bytes(c)>750*1024))throw Error('History exceeds bounds');
+ const hr=historyPointer.collection('revisions').doc(meta.epoch+'-'+historyDay);
+ for(const c of chunks)tx.set(hr.collection('chunks').doc(c.id),{...c,epoch:meta.epoch,day:historyDay});
+ tx.set(hr,{epoch:meta.epoch,day:historyDay,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
+ tx.set(historyPointer,{epoch:meta.epoch,day:historyDay,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
+ }
+ tx.set(pointer,{...manifest,historyDay,publishedAt:FieldValue.serverTimestamp()});
  });return true;
  }finally{busy=false}
  }
