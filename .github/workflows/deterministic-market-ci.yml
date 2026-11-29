@@ -1,0 +1,35 @@
+name: Deterministic market integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deterministic-*.js'
+      - 'deterministic-*.cjs'
+      - 'index.html'
+      - 'catalog.js'
+      - 'market.js'
+      - '.github/workflows/deterministic-market-ci.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check deterministic modules
+        run: |
+          for file in deterministic-*.js; do
+            if [ "$file" = "deterministic-market-preview.js" ]; then
+              node --input-type=module --check < "$file"
+            else
+              node --check "$file"
+            fi
+          done
+      - name: Run actual catalog integration tests
+        run: npm run test:deterministic
