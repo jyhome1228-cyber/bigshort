@@ -20,25 +20,25 @@
  .m03-search-head svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  .m03-search-field{flex:1;min-width:0;display:flex;align-items:center;background:var(--surface-raised);border:1px solid var(--line);border-radius:9px;padding-left:10px}
  .m03-search-field>svg{width:18px;flex:none;color:var(--muted)}
- #nineMobileSearchInput{flex:1;min-width:0;width:100%;padding:10px 6px;background:transparent;border:0;outline:none;box-shadow:none;font-size:16px;cursor:text}
+ #nineMobileSearchInput{flex:1;min-width:0;width:100%;padding:10px 6px;background:transparent;border:0;outline:none;box-shadow:none;font-size:calc(16px + var(--nine-mobile-type-step,0px));cursor:text}
  .m03-search-field:focus-within{border-color:var(--accent)}
  #nineMobileSearchClear{width:36px;color:var(--muted)}
  #nineMobileSearchClear[hidden]{display:none}
  .m03-search-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px var(--m01-gutter);background:var(--surface);flex:none}
- .m03-search-filters button{flex:none;white-space:nowrap;font-size:12px;min-height:38px;padding:7px 12px;background:var(--surface);color:var(--muted)}
+ .m03-search-filters button{flex:none;white-space:nowrap;font-size:calc(12px + var(--nine-mobile-type-step,0px));min-height:38px;padding:7px 12px;background:var(--surface);color:var(--muted)}
  .m03-search-filters button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
  #nineMobileSearchResults{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px var(--m01-gutter) calc(20px + env(safe-area-inset-bottom,0px))}
  .m03-search-section{margin-bottom:24px}
  .m03-search-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin-bottom:4px}
- .m03-search-section-head h3{margin:0;font-size:15px}
+ .m03-search-section-head h3{margin:0;font-size:calc(15px + var(--nine-mobile-type-step,0px))}
  .m03-search-row{width:100%;display:flex;align-items:center;text-align:left;gap:10px;padding:12px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:64px;color:var(--text)}
  .m03-search-row .brandicon{flex:0 0 34px;width:34px;height:34px}
  .m03-search-name{flex:1;min-width:0}
  .m03-search-name b,.m03-search-name small,.m03-search-quote b,.m03-search-quote small{display:block}
- .m03-search-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
- .m03-search-name small,.m03-search-quote small{font-size:12px}
+ .m03-search-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(14px + var(--nine-mobile-type-step,0px))}
+ .m03-search-name small,.m03-search-quote small{font-size:calc(12px + var(--nine-mobile-type-step,0px))}
  .m03-search-quote{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
- .m03-search-quote b{font-size:14px;font-weight:650}
+ .m03-search-quote b{font-size:calc(14px + var(--nine-mobile-type-step,0px));font-weight:650}
  .m03-search-empty{padding:32px 8px;text-align:center;color:var(--muted)}
  #nineMobileSearchMore{width:100%;margin-top:12px}
 }
