@@ -1,69 +1,69 @@
 /* M02 — mobile component tokens, layered after M01. No desktop overrides. */
 @media(max-width:900px){
  :root{--m02-body:14px;--m02-caption:12px;--m02-label:13px;--m02-title:22px;--m02-section:18px;--m02-price:clamp(25px,7.2vw,32px);--m02-radius:10px;--m02-control-radius:8px;--m02-card-pad:16px;--m02-gap:12px;--m02-target:44px;--m02-primary:48px;--m02-brand:#6b47ff;--m02-font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
- body{font-family:var(--m02-font);font-size:var(--m02-body);line-height:1.55;letter-spacing:-.02em}
+ body{font-family:var(--m02-font);font-size:calc(var(--m02-body) + var(--nine-mobile-type-step,0px));line-height:1.55;letter-spacing:-.02em}
  main{padding-top:16px;padding-bottom:20px}
  .panel,.feed-article,.cal-event,.ipo-card{border-radius:var(--m02-radius);padding:var(--m02-card-pad);margin-bottom:var(--m02-gap);box-shadow:none}
  .detail-page .detail-chart,.detail-page .trade-book,.detail-page .trade-holding,.detail-page .r1407-order{border-radius:var(--m02-radius);padding:var(--m02-card-pad)}
- h2{font-size:var(--m02-section);font-weight:700;line-height:1.4;letter-spacing:-.035em;margin-bottom:12px}
- h3{font-size:16px;font-weight:650;line-height:1.45;letter-spacing:-.025em}
- .finance-heading h2,.feed-heading h2,.portfolio-heading h2,.my-profile h2,.guide-hero h2,.welcome-card h2{font-size:var(--m02-title);font-weight:700;line-height:1.4}
- p{font-size:var(--m02-body);line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
- small,.muted,.tag{font-size:var(--m02-caption);line-height:1.5}
- label{font-size:var(--m02-label);font-weight:550}
+ h2{font-size:calc(var(--m02-section) + var(--nine-mobile-type-step,0px));font-weight:700;line-height:1.4;letter-spacing:-.035em;margin-bottom:12px}
+ h3{font-size:calc(16px + var(--nine-mobile-type-step,0px));font-weight:650;line-height:1.45;letter-spacing:-.025em}
+ .finance-heading h2,.feed-heading h2,.portfolio-heading h2,.my-profile h2,.guide-hero h2,.welcome-card h2{font-size:calc(var(--m02-title) + var(--nine-mobile-type-step,0px));font-weight:700;line-height:1.4}
+ p{font-size:calc(var(--m02-body) + var(--nine-mobile-type-step,0px));line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
+ small,.muted,.tag{font-size:calc(var(--m02-caption) + var(--nine-mobile-type-step,0px));line-height:1.5}
+ label{font-size:calc(var(--m02-label) + var(--nine-mobile-type-step,0px));font-weight:550}
  button,input,select,textarea{font-family:var(--m02-font);letter-spacing:-.015em;border-radius:var(--m02-control-radius)}
- input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px;line-height:1.5;min-height:var(--m02-target);padding:10px 12px}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:calc(16px + var(--nine-mobile-type-step,0px));line-height:1.5;min-height:var(--m02-target);padding:10px 12px}
  select:not([multiple]){padding-right:32px!important}
  input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
- button{font-size:var(--m02-body);font-weight:600;line-height:1.4;min-height:var(--m02-target);padding:8px 12px}
+ button{font-size:calc(var(--m02-body) + var(--nine-mobile-type-step,0px));font-weight:600;line-height:1.4;min-height:var(--m02-target);padding:8px 12px}
  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
  button:disabled{opacity:.45;cursor:not-allowed}
- .buy,.auth-submit,.loan-submit,.ipo-apply,.nine-ipo-primary,#trade,.guide-actions button,.loan-launch button{min-height:var(--m02-primary);font-weight:650;font-size:14px;border-radius:var(--m02-control-radius)}
+ .buy,.auth-submit,.loan-submit,.ipo-apply,.nine-ipo-primary,#trade,.guide-actions button,.loan-launch button{min-height:var(--m02-primary);font-weight:650;font-size:calc(14px + var(--nine-mobile-type-step,0px));border-radius:var(--m02-control-radius)}
  .buy:not(#trade):not(:disabled){background:var(--action);color:#fff}
  .detail-page #trade:disabled{opacity:1}
- .mobile-trade-dock button{min-height:44px;font-size:13px;font-weight:650;border-radius:var(--m02-control-radius)}
- .mobile-nav button{min-height:48px;font-size:11px;padding:3px 0;border-radius:0}
+ .mobile-trade-dock button{min-height:44px;font-size:calc(13px + var(--nine-mobile-type-step,0px));font-weight:650;border-radius:var(--m02-control-radius)}
+ .mobile-nav button{min-height:48px;font-size:calc(11px + var(--nine-mobile-type-step,0px));padding:3px 0;border-radius:0}
  header button#nineHomeLogo{min-height:44px}
  header #alertsButton,header #nineSettings{min-height:44px}
- header input#search{font-size:16px;min-height:44px;border-radius:var(--m02-control-radius)}
+ header input#search{font-size:calc(16px + var(--nine-mobile-type-step,0px));min-height:44px;border-radius:var(--m02-control-radius)}
  .tabs{gap:6px}
- .tabs>button{font-size:13px;padding:8px 12px;min-height:44px}
- .dash-tabs>button,.detail-tabbar>button,.account-tabs>button,.finance-nav>button,.feed-tabs>button,.ipo-tabs>button{font-size:13px;font-weight:550;min-height:44px;padding:10px 12px;border-radius:0}
+ .tabs>button{font-size:calc(13px + var(--nine-mobile-type-step,0px));padding:8px 12px;min-height:44px}
+ .dash-tabs>button,.detail-tabbar>button,.account-tabs>button,.finance-nav>button,.feed-tabs>button,.ipo-tabs>button{font-size:calc(13px + var(--nine-mobile-type-step,0px));font-weight:550;min-height:44px;padding:10px 12px;border-radius:0}
  .dash-tabs>button.selected,.detail-tabbar>button.selected,.account-tabs>button.selected,.finance-nav>button.selected,.feed-tabs>button.selected,.ipo-tabs>button.selected{font-weight:700}
- button.text-button,.nine-personal-head button{font-size:13px;min-height:44px}
- .watch-toggle{min-width:44px;min-height:44px;font-size:20px}
- .price,.mobile-equity,.detail-chart .price,.account-hero .price,.finance-big strong,.holding-value,.confirm-total strong{font-family:var(--m02-font);font-variant-numeric:lining-nums tabular-nums;font-size:var(--m02-price);font-weight:650;line-height:1.3;letter-spacing:-.035em;overflow-wrap:anywhere}
- .ipo-price strong,.nine-hold-summary>strong,.finance-rate strong,.rank-summary strong,.personal-grade{font-size:22px;font-weight:650;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.025em;line-height:1.35}
- .account-kpis strong,.account-extra-assets strong,.account-assets strong,.realized-kpis strong,.finance-overview strong,.index b,.cal-summary strong,.order-total b{font-size:clamp(14px,4.25vw,18px);font-weight:650;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+ button.text-button,.nine-personal-head button{font-size:calc(13px + var(--nine-mobile-type-step,0px));min-height:44px}
+ .watch-toggle{min-width:44px;min-height:44px;font-size:calc(20px + var(--nine-mobile-type-step,0px))}
+ .price,.mobile-equity,.detail-chart .price,.account-hero .price,.finance-big strong,.holding-value,.confirm-total strong{font-family:var(--m02-font);font-variant-numeric:lining-nums tabular-nums;font-size:calc(var(--m02-price) + var(--nine-mobile-type-step,0px));font-weight:650;line-height:1.3;letter-spacing:-.035em;overflow-wrap:anywhere}
+ .ipo-price strong,.nine-hold-summary>strong,.finance-rate strong,.rank-summary strong,.personal-grade{font-size:calc(22px + var(--nine-mobile-type-step,0px));font-weight:650;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.025em;line-height:1.35}
+ .account-kpis strong,.account-extra-assets strong,.account-assets strong,.realized-kpis strong,.finance-overview strong,.index b,.cal-summary strong,.order-total b{font-size:calc(clamp(14px,4.25vw,18px) + var(--nine-mobile-type-step,0px));font-weight:650;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
  .mobile-stock-quote strong,.account-quote strong,.personal-stock-value b,.r14-market-quote b,.research-metric-value,.finance-ledger-amount,.bookrow b,.ipo-result b,.ipo-dates b{font-variant-numeric:lining-nums tabular-nums;font-weight:600;letter-spacing:-.02em}
- .mobile-stock-name strong,.mobile-stock-quote strong,.account-stock strong,.nine-stock-name b,.personal-stock-value b{font-size:14px;line-height:1.45}
- .mobile-stock-name small,.mobile-stock-quote small,.account-stock small,.nine-stock-name small,.personal-stock-value small{font-size:12px}
+ .mobile-stock-name strong,.mobile-stock-quote strong,.account-stock strong,.nine-stock-name b,.personal-stock-value b{font-size:calc(14px + var(--nine-mobile-type-step,0px));line-height:1.45}
+ .mobile-stock-name small,.mobile-stock-quote small,.account-stock small,.nine-stock-name small,.personal-stock-value small{font-size:calc(12px + var(--nine-mobile-type-step,0px))}
  .mobile-stock-row{min-height:64px;padding-block:10px;gap:8px}
  .mobile-stock-row .brandicon,.personal-stock-link .brandicon{width:32px;height:32px;flex-basis:32px}
  .up{color:var(--up)}.down{color:var(--down)}
  .guide-example,.nine-hold-summary,.nine-ipo-detail,.feed-context,.bank-preview-card{padding:14px;border-radius:var(--m02-control-radius)}
- .guide-term-content p,.guide-example p,.feed-body{font-size:14px;line-height:1.7}
+ .guide-term-content p,.guide-example p,.feed-body{font-size:calc(14px + var(--nine-mobile-type-step,0px));line-height:1.7}
  dialog[open],#nineIPOFlow[open],#advancedDialog[open],#loanDialog[open],#depositDialog[open],#bankReceiptDialog[open],#orderConfirmDialog[open]{padding:20px;border-radius:14px}
- dialog h2{font-size:20px;line-height:1.4;font-weight:700}
+ dialog h2{font-size:calc(20px + var(--nine-mobile-type-step,0px));line-height:1.4;font-weight:700}
  #nineIPOFlow .nine-ipo-actions>button,#nineIPOFlow .nine-ipo-primary{height:48px;min-height:48px;border-radius:var(--m02-control-radius)}
- #nineIPOFlow .nine-ipo-qty input{font-size:24px;font-variant-numeric:tabular-nums}
- #nineIPOFlow .nine-ipo-quick button{min-height:44px;font-size:13px;padding-inline:3px}
- .sheet-heading h2{font-size:20px}
+ #nineIPOFlow .nine-ipo-qty input{font-size:calc(24px + var(--nine-mobile-type-step,0px));font-variant-numeric:tabular-nums}
+ #nineIPOFlow .nine-ipo-quick button{min-height:44px;font-size:calc(13px + var(--nine-mobile-type-step,0px));padding-inline:3px}
+ .sheet-heading h2{font-size:calc(20px + var(--nine-mobile-type-step,0px))}
  .sheet-heading>button,.nine-ipo-flow-head>button{min-width:44px;min-height:44px}
  #mobileOrder.sheet-visible>.panel{padding:0;border:0;border-radius:0}
- .detail-page .r1407-order button{font-size:13px}
- .detail-page .order-summary .bookrow{font-size:13px}
- .detail-page .depth-row,.detail-page .depth-head{font-size:12px}
- .detail-page .r14-chart-controls button,.detail-page .detail-period button{min-height:44px;font-size:12px}
+ .detail-page .r1407-order button{font-size:calc(13px + var(--nine-mobile-type-step,0px))}
+ .detail-page .order-summary .bookrow{font-size:calc(13px + var(--nine-mobile-type-step,0px))}
+ .detail-page .depth-row,.detail-page .depth-head{font-size:calc(12px + var(--nine-mobile-type-step,0px))}
+ .detail-page .r14-chart-controls button,.detail-page .detail-period button{min-height:44px;font-size:calc(12px + var(--nine-mobile-type-step,0px))}
 }
 @media(max-width:360px){
  :root{--m02-card-pad:12px;--m02-gap:10px;--m02-title:20px;--m02-section:17px}
  .mobile-stock-row{gap:5px}
- .mobile-stock-name strong,.mobile-stock-quote strong,.account-stock strong,.nine-stock-name b,.personal-stock-value b{font-size:12px}
+ .mobile-stock-name strong,.mobile-stock-quote strong,.account-stock strong,.nine-stock-name b,.personal-stock-value b{font-size:calc(12px + var(--nine-mobile-type-step,0px))}
  .mobile-stock-row .brandicon,.personal-stock-link .brandicon{width:28px;height:28px;flex-basis:28px}
  .watch-toggle{min-width:36px}
- .rank-summary strong,.ipo-result b,.cal-summary strong{font-size:14px}
- .account-kpis strong,.account-extra-assets strong{font-size:14px}
+ .rank-summary strong,.ipo-result b,.cal-summary strong{font-size:calc(14px + var(--nine-mobile-type-step,0px))}
+ .account-kpis strong,.account-extra-assets strong{font-size:calc(14px + var(--nine-mobile-type-step,0px))}
  dialog[open],#nineIPOFlow[open],#advancedDialog[open],#loanDialog[open],#depositDialog[open]{padding:16px}
 }
 @media(max-width:900px) and (prefers-reduced-motion:reduce){button,input,select,textarea{transition:none!important}}
