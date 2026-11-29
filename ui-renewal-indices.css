@@ -1,0 +1,22 @@
+/* R06 — compact live index cards, actual game index series */
+.r06-index{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;min-width:0;cursor:pointer;color:var(--text);background:var(--surface-raised);border:1px solid var(--line);border-radius:8px;padding:10px}
+.r06-index:hover{background:var(--hover)}
+.r06-index .r06-index-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r06-index>b{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.r06-index-rate{font-size:11px;font-variant-numeric:tabular-nums;line-height:1.4;overflow-wrap:anywhere}
+.r06-index-chart{display:block;width:100%;height:44px;flex:none;overflow:visible}
+.r06-index-note{font-size:10px;color:var(--muted);line-height:1.4}
+@media(min-width:901px){
+.r05-exchange .exchange-index.r06-index,.exchange-market .exchange-index.r06-index{padding:10px 8px;border:1px solid var(--line);background:var(--surface-raised)}
+.r05-exchange .exchange-index.r06-index:hover,.exchange-market .exchange-index.r06-index:hover{background:var(--hover)}
+.exchange-market .exchange-indices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+}
+@media(min-width:901px) and (max-width:1399px){.exchange-market .exchange-indices{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
+@media(max-width:900px){
+.r06-mobile-market{min-width:0}
+.r06-mobile-market h2{margin:0 0 10px}
+.r06-mobile-indices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,42%);overflow-x:auto;gap:8px;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.r06-mobile-indices .r06-index{scroll-snap-align:start;min-height:126px;padding:10px;gap:4px}
+.r06-mobile-indices .r06-index>b{font-size:17px}
+.r06-mobile-indices .r06-index-note{font-size:11px}
+}
