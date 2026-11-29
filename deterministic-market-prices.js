@@ -30,7 +30,10 @@ function createPrices(clock,market){
  }
  function quote(b,now){validate(b);const slot=clock.slot(now),at=clock.at(slot),d=Math.floor((at+KST)/86400000),i=Math.floor((at-(d*86400000-KST))/60000);return getDay(b,d)[i]}
  function snapshot(bases,now){if(!Array.isArray(bases))throw Error('catalog required');clock.slot(now);const seen=new Set(),out=Object.create(null);for(const b of bases){if(!['KR','US','COM'].includes(b[0]))continue;validate(b);if(seen.has(b[1]))throw Error('duplicate asset '+b[1]);seen.add(b[1]);out[b[1]]=quote(b,now)}return Object.freeze(out)}
- return Object.freeze({VERSION,quote,snapshot,dayAnchor});
+ // Explicit historical minute access for charts; never use caller-supplied future time in trading.
+ function historicalMinute(b,at){validate(b);if(!Number.isSafeInteger(at)||at%60000!==0)throw Error('invalid minute');const d=Math.floor((at+KST)/86400000),i=Math.floor((at-(d*86400000-KST))/60000);return getDay(b,d)[i]}
+ function daily(b,d){validate(b);if(!Number.isSafeInteger(d))throw Error('invalid day');const rows=getDay(b,d),last=rows[rows.length-1];return Object.freeze({t:rows[0].at,o:last.prev,h:last.high,l:last.low,c:last.p,v:last.volume})}
+ return Object.freeze({VERSION,quote,snapshot,dayAnchor,historicalMinute,daily});
 }
 if(typeof module==='object'&&module.exports)module.exports=createPrices;else root.NineDeterministicPrices=createPrices;
 })(typeof window==='undefined'?globalThis:window);
