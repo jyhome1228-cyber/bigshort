@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "start": "node server.cjs",
-    "test": "node market-test.cjs"
+    "test": "node market-test.cjs",
+    "test:deterministic": "node deterministic-integration-test.cjs"
   },
   "engines": {
     "node": ">=20"
