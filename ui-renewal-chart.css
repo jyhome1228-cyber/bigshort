@@ -1,0 +1,18 @@
+/* R10 — chart readability, controls and live navigation */
+.r10-chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:11px}
+.r10-chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.r10-chart-legend i{display:inline-block;width:10px;height:2px}
+.r10-chart-legend button{margin-left:auto;font-size:11px;padding:4px 8px;min-height:30px}
+.r10-ohlc-date{font-size:11px;color:var(--muted);margin-bottom:4px}
+.r10-ohlc-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.r10-ohlc-grid span{min-width:0}
+.r10-ohlc-grid small,.r10-ohlc-grid b{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.r10-ohlc-grid b{font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:0}
+#r14ChartInfo{background:var(--surface-raised);padding:8px;border-radius:6px}
+#r14ChartRange{accent-color:var(--accent)}
+#chartnote{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:6px}
+.detail-chart [data-chartma="5"].active{border-color:#d99c35}
+.detail-chart [data-chartma="20"].active{border-color:#31a58b}
+.detail-chart [data-chartma="60"].active{border-color:#9b77de}
+.detail-chart [data-chartma="120"].active{border-color:#bd768e}
+@media(max-width:900px){.r10-chart-legend{gap:6px;font-size:10px}.r10-chart-legend button{min-height:44px}.r10-chart-legend span{white-space:nowrap}}
