@@ -877,9 +877,9 @@ function drawQuickPeriod(){
  box.innerHTML='<small>최고 '+chartPrice(high)+'원</small><svg viewBox="0 0 300 164" role="img" aria-label="기간별 종가 추이" style="color:'+color+'"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+points.map(p=>p.join(',')).join(' ')+'"/><circle cx="'+points.at(-1)[0]+'" cy="'+points.at(-1)[1]+'" r="2.5" fill="currentColor"/></svg><small>최저 '+chartPrice(low)+'원</small>';
 }
 function drawNineChart(){
- const surface=document.getElementById('m08ChartSurface');
- if(surface){const quick=mobileMedia.matches&&!detailedMobileChart;
- surface.classList.toggle('quick-mode',quick);
+ const chartSurface=document.getElementById('m08ChartSurface');
+ if(chartSurface){const quick=mobileMedia.matches&&!detailedMobileChart;
+ chartSurface.classList.toggle('quick-mode',quick);
  document.getElementById('chartDetailSwitch').setAttribute('aria-pressed',String(detailedMobileChart));
  if(quick){drawQuickPeriod();return}}
  const c=document.getElementById('chart');if(!c)return;bindNineChart(c);
