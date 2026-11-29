@@ -676,14 +676,41 @@ function nineRouteSnapshot(){
  if(!profile||state.personal?.pending||['pending','claimed'].includes(state.welcomeGift?.status)||!nineHistoryPages.has(page))return null;
  return {page,selected:page==='detail'?selected:null,agent:page==='aiportfolio'?rankAgent:null,finance:page==='finance'?financeSection:null,account:page==='account'?accountTab:null};
 }
+function applyNineRoute(route){
+  page=route.page==='exchange'&&mobileMedia.matches?'discover':route.page;
+  if(page==='detail'){selected=route.selected;chartReset();m09BookTab='depth';detailTab='overview';order='buy';orderPendingOpen=false}
+  if(page==='aiportfolio')rankAgent=route.agent;
+  if(page==='finance'&&typeof route.finance==='string')financeSection=route.finance;
+  if(page==='account'&&typeof route.account==='string')accountTab=route.account;
+}
+window.addEventListener('pagehide',()=>{
+ const route=nineRouteSnapshot();
+ if(!route)return;
+ history.replaceState({...history.state,nineOwner:profile,nineRoute:route,nineView:{scroll:window.scrollY,pane:document.querySelector('.detail-main')?.dataset.stockPane,days:quickDays,detailed:detailedMobileChart}},'',location.href);
+});
 function nineHistorySync(){
+ const saved=history.state;
+ if(nineHistoryKey===null && nineRouteSnapshot() && saved?.nineOwner===profile && nineHistoryPages.has(saved.nineRoute?.page) && (saved.nineRoute.page!=='detail'||byId(saved.nineRoute.selected))){
+  applyNineRoute(saved.nineRoute);
+  const view=saved.nineView;
+  if(view){
+   if([0,1,7,30,90,180,365].includes(view.days))quickDays=view.days;
+   detailedMobileChart=view.detailed===true;
+   requestAnimationFrame(()=>{
+    if(page!==saved.nineRoute.page)return;
+    if(page==='detail' && ['depth','holding','info'].includes(view.pane))document.querySelector('[data-stock-view="'+view.pane+'"]')?.click();
+    window.scrollTo({top:view.scroll||0,behavior:'instant'});
+   });
+  }
+ }
+
  if(nineHistoryRestoring)return;const route=nineRouteSnapshot();if(!route)return;
  const key=JSON.stringify(route);if(key===nineHistoryKey)return;
  try{
   const old=history.state||{},initial=nineHistoryKey===null;
   if(!initial&&old.nineRouteId)nineHistoryScroll.set(old.nineRouteId,window.scrollY);
   const id=Date.now().toString(36)+'-'+(++nineHistorySequence);
-  const next={...old,nineRouteVersion:1,nineRouteId:id,nineRoute:route};
+  const next={...old,nineRouteVersion:1,nineRouteId:id,nineOwner:profile,nineView:null,nineRoute:route};
   if(initial)history.replaceState(next,'',location.href);else history.pushState(next,'',location.href);
   nineHistoryKey=key;history.scrollRestoration='manual';
  }catch(e){console.warn('Game navigation history unavailable',e.message)}
@@ -694,11 +721,7 @@ window.addEventListener('popstate',e=>{
  if(route.page==='detail'&&!byId(route.selected))return;
  nineHistoryRestoring=true;
  try{
-  page=route.page==='exchange'&&mobileMedia.matches?'discover':route.page;
-  if(page==='detail'){selected=route.selected;chartReset();m09BookTab='depth';detailTab='overview';order='buy';orderPendingOpen=false}
-  if(page==='aiportfolio')rankAgent=route.agent;
-  if(page==='finance'&&typeof route.finance==='string')financeSection=route.finance;
-  if(page==='account'&&typeof route.account==='string')accountTab=route.account;
+  applyNineRoute(route);
   nineHistoryKey=JSON.stringify(nineRouteSnapshot());render();
   const y=nineHistoryScroll.get(e.state.nineRouteId)||0;requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));
  }finally{nineHistoryRestoring=false}
@@ -964,6 +987,10 @@ function drawQuickPeriod(){
  const bars=NineHistory.series(state,byId(selected),daily?1440:1).filter(b=>b.t>=start&&b.t<=now&&Number.isFinite(b.c));
  box.parentNode.querySelectorAll('[data-span]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.span)===quickDays)));
  if(!bars.length){box.textContent='이 기간에 기록된 시세가 없어요.';return}
+ if(bars.length===1){
+  box.innerHTML='<strong>'+chartPrice(bars[0].c)+'원</strong><p>첫 시세가 기록됐어요. 다음 시세부터 가격 흐름을 표시해요.</p>';
+  return;
+ }
  const prices=bars.map(b=>b.c),low=Math.min(...prices),high=Math.max(...prices);
  const left=short?start:bars[0].t,right=quickDays===1?midnight+dayMs:quickDays===7?midnight+dayMs:bars.at(-1).t;
  const points=bars.map(b=>[6+288*(b.t-left)/Math.max(1,right-left),high===low?82:152-140*(b.c-low)/(high-low)]);
