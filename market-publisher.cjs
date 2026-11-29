@@ -1,8 +1,8 @@
 'use strict';
-const crypto=require('node:crypto'),history=require('./market-history.cjs'),marketSessions=require('./market-sessions.cjs'),disclosures=require('./market-disclosures.cjs');
+const crypto=require('node:crypto'),history=require('./market-history.cjs'),marketSessions=require('./market-sessions.cjs'),disclosures=require('./market-disclosures.cjs'),ipo=require('./market-ipo.cjs');
 const bytes=x=>Buffer.byteLength(JSON.stringify(x));
 function project(state,clock,bases,session,finance={}){
- const disclosure=disclosures.project(state,bases,clock.last,finance),strategyMap=new Map(disclosure.companies.map(c=>[c.id,c.strategies]));
+ const disclosure=disclosures.project(state,bases,clock.last,finance);disclosure.ipos=ipo.project(state,bases,clock.last);const strategyMap=new Map(disclosure.companies.map(c=>[c.id,c.strategies]));
  const names=new Map(bases.map(b=>[b[1],b]));
  const rows=Object.entries(state.assets).sort(([a],[b])=>a.localeCompare(b)).map(([id,a])=>{
  const base=id.replace(/-[LS][1235]$/,''),b=names.get(base);
