@@ -864,17 +864,26 @@ document.addEventListener('click',event=>{
 });
 function drawQuickPeriod(){
  const box=document.getElementById('quickPlot');
- const step=quickDays===1?5:quickDays===7?60:1440;
- const series=NineHistory.series(state,byId(selected),step);
- const cutoff=quickDays?Date.now()-quickDays*86400000:0;
- const bars=series.filter(b=>b.t>=cutoff&&Number.isFinite(b.c));
+ const now=Date.now(),dayMs=86400000,today=NineHistory.day(now),midnight=today*dayMs-32400000;
+ const short=quickDays===1||quickDays===7;
+ const start=quickDays===1?midnight:quickDays===7?midnight-6*dayMs:quickDays?now-quickDays*dayMs:0;
+ const daily=quickDays!==1;
+ const bars=NineHistory.series(state,byId(selected),daily?1440:1).filter(b=>b.t>=start&&b.t<=now&&Number.isFinite(b.c));
  box.parentNode.querySelectorAll('[data-span]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.span)===quickDays)));
  if(!bars.length){box.textContent='이 기간에 기록된 시세가 없어요.';return}
  const prices=bars.map(b=>b.c),low=Math.min(...prices),high=Math.max(...prices);
- const first=bars[0].t,last=bars[bars.length-1].t;
- const points=bars.map(b=>[6+288*(b.t-first)/Math.max(1,last-first),high===low?82:152-140*(b.c-low)/(high-low)]);
+ const left=short?start:bars[0].t,right=quickDays===1?midnight+dayMs:quickDays===7?midnight:bars.at(-1).t;
+ const points=bars.map(b=>[6+288*(b.t-left)/Math.max(1,right-left),high===low?82:152-140*(b.c-low)/(high-low)]);
  const color=prices.at(-1)>=prices[0]?'var(--up)':'var(--down)';
- box.innerHTML='<small>최고 '+chartPrice(high)+'원</small><svg viewBox="0 0 300 164" role="img" aria-label="기간별 종가 추이" style="color:'+color+'"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+points.map(p=>p.join(',')).join(' ')+'"/><circle cx="'+points.at(-1)[0]+'" cy="'+points.at(-1)[1]+'" r="2.5" fill="currentColor"/></svg><small>최저 '+chartPrice(low)+'원</small>';
+ let path='',dots='';
+ points.forEach(([x,y],i)=>{
+  const gap=i===0||bars[i].t-bars[i-1].t>(daily?1.5*dayMs:90000);
+  path+=(gap?'M':'L')+x+' '+y+' ';
+  if(short&&(gap||i===points.length-1||bars[i+1].t-bars[i].t>(daily?1.5*dayMs:90000)))dots+='<circle cx="'+x+'" cy="'+y+'" r="1.8" fill="currentColor"/>';
+ });
+ const date=t=>new Date(t+32400000).toISOString().slice(5,10).replace('-','.');
+ const axis=short?'<div style="display:flex;justify-content:space-between"><small>'+(daily?date(left):'00시')+'</small><small>'+(daily?date(right):'24시')+'</small></div>':'';
+ box.innerHTML='<small>최고 '+chartPrice(high)+'원</small><svg viewBox="0 0 300 164" role="img" aria-label="기간별 종가 추이" style="color:'+color+'"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2"/>'+dots+'</svg><small>최저 '+chartPrice(low)+'원</small>'+axis+(short&&bars.length<3?' <small>시세를 모으는 중이에요.</small>':'')+(short&&bars.some(b=>b.simulated)?' <small>가상 과거 시세 포함</small>':'');
 }
 function drawNineChart(){
  const chartSurface=document.getElementById('m08ChartSurface');
