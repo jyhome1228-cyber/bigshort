@@ -2,12 +2,13 @@ import './firebase-client.js';
 import {doc,getDocFromServer} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 const db=window.NineFirebase.db;
 let snapshot=null,error='',busy=false,lastSuccess=0,receivedMono=0,historyCache=null,historyPending=null;
+const freshness=m=>m?.writerMode==='firebase-minute'&&m?.updateIntervalMs===60000?120000:45000;
 async function hash(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('')}
 async function poll(){if(busy)return;busy=true;try{
  if(!window.NineFirebase.auth.currentUser)throw Error('로그인이 필요해요.');
  const p=await getDocFromServer(doc(db,'marketPublic/current')),m=p.data();
  if(!m||m.schemaVersion!==1||!m.ready||!Number.isSafeInteger(m.revision)||typeof m.epoch!=='string'||!Number.isFinite(m.simulationAt)||!Array.isArray(m.shards)||!m.shards.length||m.shards.length>400)throw Error('시장 준비 중');
- if(Date.now()-m.simulationAt>45000||m.simulationAt>Date.now()+15000)throw Error('시장 시세 지연');
+ if(Date.now()-m.simulationAt>freshness(m)||m.simulationAt>Date.now()+15000)throw Error('시장 시세 지연');
  if(snapshot&&snapshot.epoch!==m.epoch)throw Error('시장 변경 확인 필요');
  if(snapshot&&m.revision<snapshot.revision)throw Error('이전 시장 버전');
  if(snapshot?.revision===m.revision){lastSuccess=Date.now();error='';return}
@@ -23,7 +24,7 @@ async function poll(){if(busy)return;busy=true;try{
  if(!Array.isArray(indexSeries)||indexSeries.length>6||indexSeries.some(s=>!s||['ticks','daily','seedDaily','seedTicks'].some(k=>!Array.isArray(s[k])||s[k].length>600||s[k].some(p=>!Array.isArray(p)||p.length<2||!Number.isFinite(p[0])||!Number.isFinite(p[1])||p[1]<=0))))throw Error('지수 차트 데이터 오류');
  snapshot={...m,indexSeries,assets,disclosures};receivedMono=performance.now();lastSuccess=Date.now();error='';
  }catch(e){error=e.message||'시장 연결 실패'}finally{busy=false;window.dispatchEvent(new Event('nine-shared-quotes'))}}
-function status(){return {busy,error,ready:!!snapshot&&!error&&Date.now()-snapshot.simulationAt<=45000&&Date.now()-lastSuccess<=45000,readOnly:true}}
+function status(){return {busy,error,ready:!!snapshot&&!error&&Date.now()-snapshot.simulationAt<=freshness(snapshot)&&Date.now()-lastSuccess<=freshness(snapshot),readOnly:true}}
 function session(m){const v=snapshot?.sessionDetails?.[m];if(!v||!status().ready)return {active:false,reason:'disconnected',seconds:null,readOnly:true};const now=snapshot.simulationAt+Math.max(0,performance.now()-receivedMono),seconds=v.next===null?null:Math.max(0,Math.ceil((v.next-now)/1000));return {...v,seconds,active:v.active&&(seconds===null||seconds>0),awaitingConfirmation:seconds===0,readOnly:true}}
 async function daily(id){
  if(!status().ready)throw Error('공통 시장 연결 대기');
@@ -39,4 +40,5 @@ async function daily(id){
  }
  return historyCache.rows.get(id)||[];
 }
-window.NineSharedQuotes={poll,get:()=>snapshot,status,session,daily};
+async function rollout(){const p=(await getDocFromServer(doc(db,'marketPublic/current'))).data();return {active:p?.writerMode==='firebase-minute'&&p?.cutoverReady===true,writerMode:p?.writerMode||null,revision:p?.revision??null}}
+window.NineSharedQuotes={poll,get:()=>snapshot,status,session,daily,rollout};
