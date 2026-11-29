@@ -237,3 +237,49 @@ exports.getInvestorDetail=onCall(options,async req=>{
   return {id:row.id,name:row.name,kind:row.kind,label:row.label,rank:row.rank,rankingEquity:row.equity,equity:round(equity),initialCapital,cash:round(cash),reservedCash,ipoCash,returnRate:rate(equity-initialCapital,initialCapital),unrealized:round([...groups.values()].reduce((n,g)=>n+g.value-g.cost,0)),realized,style,risk,holdings:items.slice(0,100),holdingCount:items.length,contributions:contributions.slice(0,100),contributionScope:ledgerComplete?'available-ledger':'recent-records',trades:cleanTrades.slice(0,20).map(t=>({id:t.id,name:name(t.id),side:t.side,qty:t.qty,price:t.price,at:t.at,amount:Number.isFinite(t.amount)?round(t.amount):round(t.qty*t.price),profit:Number.isFinite(t.profit)?round(t.profit):null})),revision:ranking.revision,simulationAt:ranking.simulationAt,detailAt};
  },{readOnly:true});
 });
+
+// S13: server-derived milestones; no client financial claims or cash minting.
+const achievementGroups=[
+ ['wealth','순자산','equity',[21000000,25000000,30000000,50000000,100000000,1000000000],['첫 성장','성장 투자자','삼천만 클럽','오천만 클럽','억대 자산가','십억 클럽']],
+ ['profit','누적 실현손익','realized',[100000,1000000,5000000,10000000,50000000,100000000],['첫 수익','백만의 결실','수익 달인','천만의 결실','수익 거장','억대 수익']],
+ ['trade','누적 체결 횟수','fills',[1,10,30,100,300,1000],['첫 체결','시장 입문','실전 투자자','백전노장','거래 전문가','천 번의 기록']],
+ ['diversity','동시 보유 종목','diversity',[2,5,10,20],['분산의 시작','균형 투자자','포트폴리오 장인','다각화 전문가']],
+ ['ipo','배정 성공 공모주 수','ipo',[1,3,10,30],['첫 공모주','청약 탐험가','공모주 전문가','신규 상장 마스터']],
+ ['activity','거래 활동 일수','days',[3,7,30,90],['꾸준한 시작','일주일의 기록','한 달의 여정','장기 레이스']]
+];
+const badgeNames=[
+ ['성장의 씨앗','그린 스타','자산 빌더','골드 빌더','센추리','빌리언'],
+ ['첫 결실','밀리언','프로핏 메이커','텐 밀리언','골든 리턴','프로핏 레전드'],
+ ['첫 발걸음','마켓 루키','트레이더','센추리 트레이더','마켓 베테랑','마켓 마스터'],
+ ['듀얼 포트폴리오','밸런스','다이버시티','와이드 포트폴리오'],
+ ['뉴 리스팅','IPO 헌터','IPO 엑스퍼트','IPO 레전드'],
+ ['삼일의 기록','위클리','먼슬리','쿼터 클럽']
+];
+const questCatalog=achievementGroups.flatMap(([group,label,metric,targets,names],gi)=>targets.map((target,i)=>({id:group+'-'+(i+1),group,metric,target,title:names[i],description:label+' '+target.toLocaleString('ko-KR')+(group==='wealth'||group==='profit'?'원':'개/회/일'.split('/')[group==='activity'?2:group==='trade'?1:0])+' 달성',badge:{id:'badge-'+group+'-'+(i+1),title:badgeNames[gi][i]},rewardType:'badge'})));
+exports.getAchievementCatalog=onCall(options,async req=>{if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');return {version:1,quests:questCatalog}});
+exports.refreshMyAchievements=onCall(options,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ if(process.env.NINESTOCK_SERVER_ACHIEVEMENTS!=='1')throw new HttpsError('unavailable','업적 시스템 준비 중입니다.');
+ const account=db.doc('accounts/'+req.auth.uid),progress=account.collection('achievements').doc('current');
+ return db.runTransaction(async tx=>{
+  const [a,old,market]=await Promise.all([tx.get(account),tx.get(progress),tx.get(db.doc('marketPublic/current'))]),acc=a.data(),p=market.data(),now=Date.now(),prior=old.data();
+  if(!acc||acc.accountReconciled!==true||acc.testAccount===true||!p?.ready||acc.marketEpoch!==p.epoch||!Number.isFinite(p.simulationAt)||Math.abs(now-p.simulationAt)>45000||!Number.isSafeInteger(acc.cash)||acc.cash<0||acc.deposit||acc.loanLow||acc.loanHigh||acc.debt||acc.margin)throw new HttpsError('failed-precondition','서버 계좌 검증이 필요합니다.');
+  if(prior?.marketEpoch===p.epoch&&Number.isFinite(prior.updatedAtMs)&&now-prior.updatedAtMs<60000)return prior;
+  const [positions,orders,ipos,ledger]=await Promise.all([tx.get(account.collection('positions').limit(501)),tx.get(account.collection('orders').where('status','==','pending').limit(501)),tx.get(account.collection('ipoSubscriptions').limit(1001)),tx.get(account.collection('ledger').limit(10001))]);
+  if(positions.size>500||orders.size>500||ipos.size>1000||ledger.size>10000)throw new HttpsError('resource-exhausted','업적 집계 범위를 확인하세요.');
+  const prices=new Map(),rev=db.doc('marketPublic/current/revisions/'+p.epoch+'-'+p.revision);
+  for(const m of p.shards||[]){const d=(await tx.get(rev.collection('quotes').doc(m.id))).data();if(!d||d.epoch!==p.epoch||d.revision!==p.revision||typeof d.json!=='string'||createHash('sha256').update(d.json).digest('hex')!==m.sha256)throw new HttpsError('unavailable','시장 정보 검증 중입니다.');for(const q of JSON.parse(d.json))prices.set(q.id,q)}
+  if(prices.size!==p.count)throw new HttpsError('unavailable','시세 확인 중입니다.');
+  let equity=acc.cash,realized=0,fills=0,ipo=0;const distinct=new Set(),days=new Set();
+  for(const d of positions.docs){const v=d.data(),q=prices.get(v.id);if(v.kind!=='spot'||v.marketEpoch!==p.epoch||!Number.isSafeInteger(v.qty)||v.qty<=0||!q||q.dead||q.unlisted||!Number.isFinite(q.p)||q.p<0)throw new HttpsError('failed-precondition','보유 자산 정산이 필요합니다.');equity+=v.qty*q.p;distinct.add(v.id)}
+  for(const d of orders.docs){const v=d.data();if(v.marketEpoch!==p.epoch||!Number.isSafeInteger(v.reservedCash)||v.reservedCash<0)throw new HttpsError('failed-precondition','예약금 확인이 필요합니다.');if(v.side==='buy')equity+=v.reservedCash}
+  for(const d of ipos.docs){const v=d.data();if(v.epoch!==p.epoch)continue;if(v.status==='reserved'){if(!Number.isSafeInteger(v.qty)||v.qty<0||!Number.isSafeInteger(v.price)||v.price<=0)throw new HttpsError('failed-precondition','청약금 확인이 필요합니다.');equity+=v.qty*v.price}if(v.status==='settled'&&Number.isSafeInteger(v.result?.allocated)&&v.result.allocated>0)ipo++}
+  for(const d of ledger.docs){const v=d.data();if(v.type!=='spot-fill'||v.marketEpoch!==p.epoch||!['buy','sell'].includes(v.side))continue;const at=v.at?.toMillis?.();if(!Number.isFinite(at)||at>now)continue;fills++;days.add(Math.floor((at+32400000)/86400000));if(v.side==='sell'&&Number.isFinite(v.profit))realized+=v.profit}
+  if(!Number.isSafeInteger(Math.round(equity))||!Number.isSafeInteger(Math.round(realized)))throw new HttpsError('failed-precondition','자산 집계 범위를 확인하세요.');
+  const metrics={equity:Math.round(equity),realized:Math.round(realized),fills,diversity:distinct.size,ipo,days:days.size};
+  const earned={...(prior?.earned||{})},newlyEarned=[];
+  for(const q of questCatalog){if(metrics[q.metric]>=q.target&&!Object.hasOwn(earned,q.id)){earned[q.id]={at:now,badgeId:q.badge.id,marketEpoch:p.epoch};newlyEarned.push(q.id)}}
+  const result={version:1,marketEpoch:p.epoch,revision:p.revision,metrics,earned,newlyEarned,completed:questCatalog.filter(q=>Object.hasOwn(earned,q.id)).length,updatedAtMs:now};
+  tx.set(progress,result);return result;
+ });
+});
