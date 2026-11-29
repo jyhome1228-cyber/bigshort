@@ -1,5 +1,5 @@
 'use strict';
-const crypto=require('node:crypto'),history=require('./market-history.cjs');
+const crypto=require('node:crypto'),history=require('./market-history.cjs'),marketSessions=require('./market-sessions.cjs');
 const bytes=x=>Buffer.byteLength(JSON.stringify(x));
 function project(state,clock,bases,session){
  const names=new Map(bases.map(b=>[b[1],b]));
@@ -11,8 +11,8 @@ function project(state,clock,bases,session){
  });
  const shards=[];for(let i=0;i<rows.length;i+=250){const quotes=rows.slice(i,i+250),json=JSON.stringify(quotes);shards.push({id:String(shards.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex'),count:quotes.length})}
  const indices=Array.from({length:5},(_,i)=>Number(state.marketEngine?.indices?.[i]||0));
- const sessions=Object.fromEntries(['KR','US','COM','ETF'].map(m=>[m,session(m,clock.last)&&!(state.cycle?.halts?.[m]>clock.last)]));
- const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,shards};
+ const sessionDetails=marketSessions.all(state,clock.last),sessions=Object.fromEntries(Object.entries(sessionDetails).map(([m,v])=>[m,v.active]));
+ const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,sessionDetails,shards};
 }
 function createPublisher(db,FieldValue,owner){
  const pointer=db.doc('marketPublic/current'),lease=db.doc('marketOperations/writer');let busy=false;
