@@ -7,11 +7,11 @@ function createPrices(clock,market){
  function validate(b){if(!Array.isArray(b)||!['KR','US','COM'].includes(b[0])||typeof b[1]!=='string'||!b[1]||typeof b[3]!=='string')throw Error('D02 base asset required')}
  function random(stream,n){return clock.random(VERSION+':'+stream,n)}
  // Fixed calendar-day anchors, independent of account, catalogue ordering and previous visits.
- function dayAnchor(b,d){validate(b);if(!Number.isSafeInteger(d))throw Error('invalid day');let n=d-ANCHOR_DAY+370;if(n<0)throw Error('unsupported history date');const seed=random('anchor:'+b[1],0)(),v=market.profile(b).vol;
+ function dayAnchor(b,d){validate(b);if(!Number.isSafeInteger(d))throw Error('invalid day');let n=d-ANCHOR_DAY+370;if(n< -64)throw Error('unsupported history date');const seed=random('anchor:'+b[1],0)(),v=market.profile(b).vol;
  const base=5000+Math.floor(seed*95000);let trend=0;
  // Smooth, bounded monthly and weekly factors, with stable daily innovations.
- const month=Math.floor(n/30),mf=n%30/30,week=Math.floor(n/7),wf=n%7/7;
- const level=(k,i)=>(random(k,i)()-.5)*2;
+ const month=Math.floor(n/30),mf=(n-month*30)/30,week=Math.floor(n/7),wf=(n-week*7)/7;
+ const level=(k,i)=>(random(i<0?'prehistory:'+k:k,i<0?-i:i)()-.5)*2;
  trend+=.10*((1-mf)*level('market:'+b[0],month)+mf*level('market:'+b[0],month+1));
  trend+=.08*((1-mf)*level('asset:'+b[1],month)+mf*level('asset:'+b[1],month+1));
  trend+=.025*((1-wf)*level('week:'+b[1],week)+wf*level('week:'+b[1],week+1));
