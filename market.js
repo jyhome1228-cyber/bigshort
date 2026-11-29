@@ -40,24 +40,44 @@ function ensureVix(s,now){
  return v;
 }
 
+// B05: probabilities are per regime draw, not guaranteed realized returns.
+const swingModes=[
+ {name:'range',weight:.30,direction:0,strength:0,vol:.85},
+ {name:'rise',weight:.25,direction:1,strength:.000012,vol:1},
+ {name:'fall',weight:.25,direction:-1,strength:.000012,vol:1},
+ {name:'strongRise',weight:.08,direction:1,strength:.000035,vol:1.25},
+ {name:'strongFall',weight:.08,direction:-1,strength:.000035,vol:1.25},
+ {name:'stress',weight:.04,direction:-1,strength:.00005,vol:1.65}
+];
+function drawSwing(rng,now,market){
+ let u=rng(),mode=swingModes.at(-1);for(const v of swingModes){u-=v.weight;if(u<0){mode=v;break}}
+ const minutes=mode.name==='stress'?8+rng()*17:12+rng()*48;
+ return {version:2,name:mode.name,direction:mode.direction,strength:mode.strength*(.7+rng()*.6)*(market==='COM'?.65:1),vol:mode.vol,until:now+minutes*60000};
+}
+function balancePressure(stockDaily,indexDaily,market){
+ const deadband=market==='COM'?.035:.025,excess=Math.sign(indexDaily)*Math.max(0,Math.abs(indexDaily)-deadband);
+ return -clamp(stockDaily*.0006,-.00010,.00010)-clamp(excess*.004,-.00016,.00016);
+}
+
 function step(state,bases,now=Date.now(),rng=Math.random){
 let e=state.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
 let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
 e.ticks++;if(!root.NineCycle&&e.ticks%400===0&&rng()<.23)e.regime=Math.floor(rng()*regime.length);
-let reg=root.NineCycle?regime[0]:(regime[e.regime]||regime[0]),global=normal(rng)*.00018;
-for(const m of ['KR','US','COM'])e.markets[m]=.78*(e.markets[m]||0)+normal(rng)*.00013+global*.25;
+let reg=root.NineCycle?regime[0]:(regime[e.regime]||regime[0]),global=normal(rng)*.00011;
+for(const m of ['KR','US','COM'])e.markets[m]=.78*(e.markets[m]||0)+normal(rng)*.00009+global*.18;
 for(const b of bases)if(!(b[3] in e.sectors))e.sectors[b[3]]=0;
-for(const k of Object.keys(e.sectors))e.sectors[k]=.82*e.sectors[k]+normal(rng)*.00014;
+for(const k of Object.keys(e.sectors))e.sectors[k]=.82*e.sectors[k]+normal(rng)*.00010;
 // S15: persistent alternating short-term pressure, independent by market.
-const swing=e.swing??={};for(const m of ['KR','US','COM']){let v=swing[m];if(!v||now>=v.until){let direction=v?.direction===1?-1:v?.direction===-1?1:(rng()<.5?-1:1);if(rng()<.25)direction=0;v=swing[m]={direction,until:now+(8+rng()*32)*60000,strength:.000025+rng()*.000065}}}
+const swing=e.swing??={};for(const m of ['KR','US','COM']){let v=swing[m];if(!v||v.version!==2||now>=v.until)swing[m]=drawSwing(rng,now,m)}
+const indexDaily=m=>{const i=m==='KR'?0:m==='US'?3:-1;return i>=0&&e.indices[i]>0&&e.indexPrev[i]>0?Math.log(e.indices[i]/e.indexPrev[i]):0};
 let returns={},active={},events=root.ThehanEconomy?root.ThehanEconomy.advance(state,bases,now,rng):[],groups={};if(root.NineCycle)events.push(...root.NineCycle.advance(state,bases,now,rng));if(root.NineCalendar)events.push(...root.NineCalendar.advance(state,bases,now,rng));if(root.NineCommodity)events.push(...root.NineCommodity.advance(state,bases,now,rng));if(root.NineThemes)events.push(...root.NineThemes.advance(state,bases,now,rng));if(root.ThehanCorporate)events.push(...root.ThehanCorporate.advance(state,bases,now,rng));if(root.NineMajor)events.push(...root.NineMajor.advance(state,bases,now,rng));if(root.NineSpeculation)events.push(...root.NineSpeculation.advance(state,bases,now,rng));if(root.NineCrisis)events.push(...root.NineCrisis.advance(state,bases,now,rng));spreadNews(state,bases,events,now);const update=(a,p,volume)=>{a.p=p;a.history.push(p);if(a.history.length>160)a.history.splice(0,a.history.length-160);a.volume+=volume};
 for(const b of bases){let [market,id,name,sector]=b,a=state.assets[id];if(market==='ETF')continue;let pr=profile(b);a.fair??=a.p;a.momentum??=0;a.flow??=0;a.eventPressure??=0;a.initial??=a.p;
 if((root.NineActions&&!root.NineActions.tradable(state,id,now))||!session(market,now)||root.NineCycle?.blockedMarket(state,market,now)){returns[id]=0;continue}active[id]=true;let type=root.NineVolatility?.get(state,b,now)||{vol:1,beta:1,shock:1},theme=root.NineThemes?.signal(state,b)||{drift:0,vol:1,volume:1},macro=root.NineCycle?.signal(state,b)||{drift:0,vol:1,volume:1};
 let macroRelease=root.NineCalendar?root.NineCalendar.consume(state,id):0;let shock=root.ThehanEconomy?root.ThehanEconomy.consume(state,id):0;shock+=root.ThehanCorporate?root.ThehanCorporate.consume(state,id):0;shock+=root.NineCommodity?root.NineCommodity.consume(state,id):0;shock+=macroRelease;if(shock){a.eventPressure+=shock*.12*type.shock;a.fair=Math.max(1,a.fair*(1+shock*.5*type.shock))}
-a.fair=Math.max(1,a.fair*Math.exp((pr.growth+(root.NineGrowth?.bias(state,b,now)||0))*.000012+(theme.drift+macro.drift)*.22+normal(rng)*.000045));
+a.fair=Math.max(1,a.fair*Math.exp((pr.growth+(root.NineGrowth?.bias(state,b,now)||0))*.000012+(theme.drift+macro.drift)*.10+normal(rng)*.000045));
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
 if(((market==='COM'&&!root.NineCommodity)||(!root.ThehanCorporate&&market!=='COM'))&&rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'투자심리와 기업가치에 영향을 줄 수 있어요.'})}
-let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=-clamp(daily*.0012,-.00012,.00012),wave=swing[market];let r=correction+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00065*pr.vol*reg.vol*type.vol*theme.vol*macro.vol+theme.drift+macro.drift+a.momentum*.13+a.flow*.00013+clamp(Math.log(a.fair/a.p)*.0003,-.0007,.0007)+a.eventPressure;
+let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market),wave=swing[market];let r=correction+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+clamp(Math.log(a.fair/a.p)*.00012,-.00018,.00018)+a.eventPressure;
 if(market==='COM'&&root.NineCommodity)r+=root.NineCommodity.pressure(state,id,now);if(rng()<.000025)r+=normal(rng)*.009*pr.vol;
 r=clamp(r+macroRelease*.65,-.045,.045);let crisis=root.NineCrisis?.consume(state,id,now)||0;if(crisis){r+=crisis;a.fair=clamp(a.fair*Math.exp(crisis),1,1e12)}let major=root.NineMajor?.consume(state,id)||0;if(major){r+=major;a.fair=clamp(a.fair*Math.exp(major),1,1e12)}let speculative=root.NineSpeculation?.consume(state,id,now)||0;if(speculative){r+=speculative;a.fair=clamp(a.fair*Math.exp(speculative*.25),1,1e12)}let impulse=root.NineVolatility?.impulse(type,rng);if(impulse){events.push(root.NineVolatility.log(state,b,type,impulse,now));r+=Math.log1p(impulse.amount)}let news=consumeNews(state,id);r+=news.drift;if(news.drift)a.fair=clamp(a.fair*Math.exp(news.drift*.35),1,1e12);let earnings=root.ThehanCorporate?.earningsImpact?.(state,b,now)||{drift:0,volume:1};r+=earnings.drift;if(earnings.drift)a.fair=clamp(a.fair*Math.exp(earnings.drift*.65),1,1e12);let old=a.p,div=root.NineBank&&root.ThehanFinance?root.NineBank.dividend(state,b,now,root.ThehanFinance.calculate):null;if(div){a.fair=Math.max(1,a.fair-div.per);events.push({id,category:'배당',title:name+' · 배당금 지급 및 배당락',body:'주당 '+div.per+'원의 배당금이 확정됐어요.',timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})})}let p=clamp(old*Math.exp(r)-(div?div.per:0),1,1e12);a.momentum=p/old-1;a.short=clamp((a.short||0)+normal(rng)*.025-a.momentum*6,0,60);update(a,p,Math.round((30+rng()*180)*pr.vol*(1+Math.abs(r)*140)*(root.NineSpeculation?.volumeFactor(state,id)||1)*theme.volume*macro.volume*earnings.volume*news.volume));returns[id]=p/old-1;
 }
@@ -71,5 +91,5 @@ const kr=members('KR'),us=members('US'),sets=[kr.filter(b=>hash(b[1])%3!==0),kr.
 let vix=ensureVix(state,now);let moves=[basket(kr),basket(us)].map(Math.abs),sample=(moves[0]+moves[1])/2;vix.variance=.97*vix.variance+.03*sample*sample;let stress=({normal:0,boom:0,bubble:6,stress:12,crash:28,recession:9,recovery:3})[state.cycle?.phase]||0;let target=clamp(10+Math.sqrt(vix.variance)*22000+stress,9,90);vix.level=clamp(vix.level*.96+target*.04,9,90);e.indices[5]=vix.level;e.indexPrev[5]??=20;
 if(root.NineCycle)events.push(...root.NineCycle.check(state,now));return events;
 }
-root.ThehanMarket={ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
+root.ThehanMarket={swingModes,drawSwing,balancePressure,ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
 })(typeof window==='undefined'?globalThis:window);
