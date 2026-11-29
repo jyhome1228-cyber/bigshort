@@ -1178,6 +1178,9 @@ let bootTimer=setTimeout(()=>{let e=document.getElementById('nineBootText');if(e
 try{await import('./firebase-client.js?v=admin1')}catch(e){console.error('Firebase startup',e);window.NineAuthUser=null}
 clearTimeout(bootTimer);
 try{
+ if(new URLSearchParams(location.search).get('market')==='deterministic'){
+  try{const {mountDeterministicPreview}=await import('./deterministic-market-preview.js?v=d09');await mountDeterministicPreview()}catch(e){const host=document.getElementById('app');if(host)host.textContent='공통 시장 검증 화면을 열 수 없어요. '+e.message;console.error(e)}
+ }else{
  let common=new URLSearchParams(location.search).get('market')==='shared',activated=false;
  if(window.NineAuthUser){
   try{activated=localStorage.getItem('nine-common-market-cutover')==='1'}catch{}
@@ -1194,6 +1197,7 @@ try{
   await import('./main-common-market.js?v=firebase-minute1');
  }else{
   for(const source of document.querySelectorAll('script[data-nine-start]')){const script=document.createElement('script');script.textContent=source.textContent;document.body.appendChild(script)}
+ }
  }
 }finally{document.getElementById('nineBoot')?.classList.add('nine-loaded')}
 </script><style>
