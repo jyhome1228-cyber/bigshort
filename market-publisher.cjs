@@ -17,10 +17,10 @@ function project(state,clock,bases,session,finance={}){
   const series=state.marketEngine?.indexSeries?.[i],vix=state.marketEngine?.volatilityIndex;
   const ticks=(series?.ticks||[]).filter(p=>Array.isArray(p)&&p.slice(0,2).every(Number.isFinite)).slice(-300);
   const daily=(series?.daily||[]).filter(p=>Array.isArray(p)&&p.slice(0,2).every(Number.isFinite)).slice(-366);
-  return {ticks,daily,seedDaily:i===5?(vix?.seedDaily||[]).slice(-365):[],seedTicks:i===5?(vix?.seedTicks||[]).slice(-144):[]};
+  return {ticks,daily,seedDaily:(i===5?(vix?.seedDaily||[]):(series?.seedDaily||[])).slice(-365),seedTicks:i===5?(vix?.seedTicks||[]).slice(-144):[]};
  });
  const sessionDetails=marketSessions.all(state,clock.last),sessions=Object.fromEntries(Object.entries(sessionDetails).map(([m,v])=>[m,v.active]));
- const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {disclosure,daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,indexPrev,indexSeries,sessions,sessionDetails,shards};
+ const daily=history.projection(state,clock.last),historyDay=history.day(clock.last),historyVersion=2;return {disclosure,daily,historyDay,historyVersion,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,indexPrev,indexSeries,sessions,sessionDetails,shards};
 }
 function createPublisher(db,FieldValue,owner){
  const pointer=db.doc('marketPublic/current'),lease=db.doc('marketOperations/writer');let busy=false;
@@ -42,13 +42,13 @@ function createPublisher(db,FieldValue,owner){
  for(const s of shards)tx.set(rev.collection('quotes').doc(s.id),{epoch:meta.epoch,revision:meta.revision,json:s.json,sha256:s.sha256,expireAt});
  for(const c of disclosureChunks)tx.set(rev.collection('disclosures').doc(c.id),{...c,epoch:meta.epoch,revision:meta.revision,expireAt});
  tx.set(rev,{...manifest,expireAt});
- const prior=h.data();if(prior?.epoch!==meta.epoch||prior?.day!==historyDay){
- const chunks=[];for(let i=0;i<daily.length;i+=20){let json=JSON.stringify(daily.slice(i,i+20));chunks.push({id:String(chunks.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex')})}
+ const prior=h.data();if(prior?.epoch!==meta.epoch||prior?.day!==historyDay||prior?.version!==meta.historyVersion){
+ const chunks=[];for(let i=0;i<daily.length;){let end=Math.min(i+20,daily.length),json=JSON.stringify(daily.slice(i,end));while(Buffer.byteLength(json)>600*1024&&end>i+1){end--;json=JSON.stringify(daily.slice(i,end))}i=end;chunks.push({id:String(chunks.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex')})}
  if(chunks.length+shards.length+disclosureChunks.length>400||chunks.some(c=>bytes(c)>750*1024))throw Error('History exceeds bounds');
- const hr=historyPointer.collection('revisions').doc(meta.epoch+'-'+historyDay);
- for(const c of chunks)tx.set(hr.collection('chunks').doc(c.id),{...c,epoch:meta.epoch,day:historyDay});
- tx.set(hr,{epoch:meta.epoch,day:historyDay,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
- tx.set(historyPointer,{epoch:meta.epoch,day:historyDay,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
+ const hr=historyPointer.collection('revisions').doc(meta.epoch+'-'+historyDay+'-v'+meta.historyVersion);
+ for(const c of chunks)tx.set(hr.collection('chunks').doc(c.id),{...c,epoch:meta.epoch,day:historyDay,version:meta.historyVersion});
+ tx.set(hr,{epoch:meta.epoch,day:historyDay,version:meta.historyVersion,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
+ tx.set(historyPointer,{epoch:meta.epoch,day:historyDay,version:meta.historyVersion,count:daily.length,chunks:chunks.map(({id,sha256})=>({id,sha256}))});
  }
  tx.set(pointer,{...manifest,historyDay,publishedAt:FieldValue.serverTimestamp()});
  });return true;
