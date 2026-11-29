@@ -12,8 +12,15 @@ function project(state,clock,bases,session,finance={}){
  });
  const shards=[];for(let i=0;i<rows.length;i+=250){const quotes=rows.slice(i,i+250),json=JSON.stringify(quotes);shards.push({id:String(shards.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex'),count:quotes.length})}
  const indices=Array.from({length:6},(_,i)=>Number(state.marketEngine?.indices?.[i]??(i===5?20:0)));
+ const indexPrev=Array.from({length:6},(_,i)=>Number(state.marketEngine?.indexPrev?.[i]??indices[i]));
+ const indexSeries=Array.from({length:6},(_,i)=>{
+  const series=state.marketEngine?.indexSeries?.[i],vix=state.marketEngine?.volatilityIndex;
+  const ticks=(series?.ticks||[]).filter(p=>Array.isArray(p)&&p.slice(0,2).every(Number.isFinite)).slice(-300);
+  const daily=(series?.daily||[]).filter(p=>Array.isArray(p)&&p.slice(0,2).every(Number.isFinite)).slice(-366);
+  return {ticks,daily,seedDaily:i===5?(vix?.seedDaily||[]).slice(-365):[],seedTicks:i===5?(vix?.seedTicks||[]).slice(-144):[]};
+ });
  const sessionDetails=marketSessions.all(state,clock.last),sessions=Object.fromEntries(Object.entries(sessionDetails).map(([m,v])=>[m,v.active]));
- const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {disclosure,daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,sessionDetails,shards};
+ const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {disclosure,daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,indexPrev,indexSeries,sessions,sessionDetails,shards};
 }
 function createPublisher(db,FieldValue,owner){
  const pointer=db.doc('marketPublic/current'),lease=db.doc('marketOperations/writer');let busy=false;
