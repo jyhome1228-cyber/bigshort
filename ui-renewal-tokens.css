@@ -1,0 +1,49 @@
+/* R02 — NINESTOCK UI Renewal 2.0: shared semantic tokens and restrained component defaults.
+   Loaded after legacy styles; no layout, order, market or persistence logic changes. */
+:root{
+ --brand:#6b47ff;--action:#6846e6;--action-hover:#5939d1;--accent:#aa96ff;
+ --bg:#111113;--surface:#19191d;--surface-raised:#25252b;--input:#25252b;--hover:#292930;--line:#34343d;
+ --text:#f4f4f5;--muted:#a3a3ad;--soft:#2c2540;--up:#ff6575;--down:#6a9dff;--warning:#f4c176;--danger:#ff8393;
+ --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --font-number:var(--font-ui);--font-xs:12px;--font-sm:13px;--font-base:14px;--font-lg:18px;--font-xl:24px;--font-price:30px;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
+ --radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;
+ --nine-weight-body:400;--nine-weight-label:500;--nine-weight-heading:600;--nine-weight-price:600;
+ --nine-row-height:42px;--nine-control-height:36px;--nine-touch-target:44px;
+ --nine-buy:#c92c43;--nine-sell:#245cc7; color-scheme:dark;
+}
+:root.light{
+ --bg:#f5f6f8;--surface:#fff;--surface-raised:#f1f2f5;--input:#f3f4f7;--hover:#eceef3;--line:#e1e3e9;
+ --text:#202127;--muted:#626773;--soft:#f1edff;--accent:#6442d9;--action:#6846e6;--action-hover:#5939d1;
+ --up:#c92c43;--down:#245cc7;--warning:#855900;--danger:#b9233e;color-scheme:light;
+}
+body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page){
+ font-family:var(--font-ui);font-size:calc(var(--font-base) + var(--nine-mobile-type-step,0px));font-weight:var(--nine-weight-body);
+ line-height:1.55;letter-spacing:-.012em;font-synthesis:none;background:var(--bg);color:var(--text);
+}
+body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) :is(h2,h3){font-weight:var(--nine-weight-heading);letter-spacing:-.022em}
+body:not(.auth-page):not(.welcome-mode) :is(button,input,select,textarea){font-family:var(--font-ui)}
+body:not(.auth-page) :is([data-price],[data-change],[data-index],.price,.account-quote strong,.personal-stock-value b,.bookrow b,.order-total b,.finance-rate strong,.realized-kpis strong,.m05-row-value b,.m06-price b,.m09-level-price){
+ font-family:var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;letter-spacing:0;font-weight:var(--nine-weight-price);
+}
+body:not(.auth-page) .up{color:var(--up)}
+body:not(.auth-page) .down{color:var(--down)}
+body:not(.auth-page) :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body:not(.auth-page) :is(.panel,.feed-article,.cal-event,.ipo-card){box-shadow:none}
+.r1407-order #trade[data-side="buy"]:not(:disabled){background:var(--nine-buy);color:#fff}
+.r1407-order #trade[data-side="sell"]:not(:disabled){background:var(--nine-sell);color:#fff}
+@media(min-width:901px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) .panel{padding:var(--space-4);border-radius:var(--radius-md);margin-bottom:var(--space-3)}
+ body:not(.auth-page):not(.welcome-mode) :is(h2,h3){line-height:1.4}
+ body:not(.auth-page):not(.welcome-mode) h2{font-size:var(--font-lg)}
+ body:not(.auth-page):not(.welcome-mode) h3{font-size:16px}
+ body:not(.auth-page) :is(.exchange-home,.detail-page,.exchange-discover) :is(td,th){font-variant-numeric:tabular-nums}
+ body:not(.auth-page) .exchange-discover td{padding-block:9px}
+ body:not(.auth-page) .exchange-discover th{font-weight:500}
+}
+@media(max-width:900px){
+ :root{--m02-body:14px;--m02-caption:12px;--m02-label:13px;--m02-section:18px;--m02-control-radius:8px;--m02-target:44px}
+ body:not(.auth-page):not(.welcome-mode) :is(h2,h3){line-height:1.4}
+ body:not(.auth-page) :is(.m05-row-value b,.m06-price b,.account-quote strong,.personal-stock-value b){font-weight:550;letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce){:root{--nine-motion:0ms;--duration:0ms}}
