@@ -311,3 +311,39 @@ exports.refreshMyAchievements=onCall(securityOptions,async req=>{
   tx.set(progress,result);return result;
  });
 });
+
+// B06: one-time beta migration from operator-reviewed gift records, never browser claims.
+// Accounts with existing server financial activity require manual reconciliation.
+exports.migrateMyBetaAccount=onCall(securityOptions,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ if(process.env.NINESTOCK_BETA_MIGRATION!=='1')throw new HttpsError('unavailable','계좌 이전 준비 중입니다.');
+ await requestBudget(req,'beta-migration',5);
+ const uid=req.auth.uid,account=db.doc('accounts/'+uid),approval=db.doc('marketOperations/beta-migration-'+uid),receipt=account.collection('migrations').doc('B06-v1');
+ return db.runTransaction(async tx=>{
+  const [a,approved,done,market,positions,orders,ipos,ledger]=await Promise.all([tx.get(account),tx.get(approval),tx.get(receipt),tx.get(db.doc('marketPublic/current')),tx.get(account.collection('positions').limit(1)),tx.get(account.collection('orders').limit(1)),tx.get(account.collection('ipoSubscriptions').limit(1)),tx.get(account.collection('ledger').limit(1))]);
+  if(done.exists)return done.data().result;
+  const acc=a.data(),grant=approved.data(),p=market.data();
+  if(!grant||grant.uid!==uid||grant.approved!==true||grant.consumed===true||grant.version!==1||grant.marketEpoch!==p?.epoch)throw new HttpsError('failed-precondition','가입 선물 기록 검토가 필요합니다.');
+  if(!p?.ready||!Number.isFinite(p.simulationAt)||Math.abs(Date.now()-p.simulationAt)>45000)throw new HttpsError('unavailable','공통 시장 연결을 확인하세요.');
+  if(positions.size||orders.size||ipos.size||ledger.size||acc&&(acc.version!==0||acc.cash!==20000000||acc.initialCapital!==20000000||acc.marketEpoch!==p.epoch||acc.deposit||acc.loanLow||acc.loanHigh||acc.debt||acc.margin||acc.tradingSuspended===true||acc.accountReconciled===true))throw new HttpsError('failed-precondition','기존 서버 계좌 정산이 필요합니다.');
+  const gifts=grant.gifts;
+  if(!Array.isArray(gifts)||gifts.length>6||(!gifts.length&&grant.noGiftConfirmed!==true)||new Set(gifts.map(g=>g.id)).size!==gifts.length)throw new HttpsError('failed-precondition','선물 지급 기록을 확인하세요.');
+  const checked=[];
+  for(const g of gifts){
+   if(typeof g.id!=='string'||!/^[A-Za-z0-9-]{1,60}$/.test(g.id)||/-[LS][1235]$/.test(g.id)||!Number.isSafeInteger(g.qty)||g.qty<1||g.qty>10||!Number.isFinite(g.entry)||g.entry<=0||g.entry>1e12)throw new HttpsError('failed-precondition','선물 지급 기록을 확인하세요.');
+   const {q,ptr}=await spotQuote(tx,g.id);
+   if(ptr.epoch!==p.epoch||ptr.revision!==p.revision||!['KR','US'].includes(q.market)||q.dead||q.unlisted)throw new HttpsError('failed-precondition','선물 종목 정산이 필요합니다.');
+   checked.push({id:g.id,qty:g.qty,entry:g.entry,kind:'spot',source:'welcome-gift',marketEpoch:p.epoch});
+  }
+  const result={migration:'B06-v1',cash:20000000,giftCount:checked.length,marketEpoch:p.epoch};
+  tx.set(account,{schemaVersion:1,marketEpoch:p.epoch,cash:20000000,initialCapital:20000000,version:1,accountReconciled:true,tradingSuspended:true,rankingEligible:false,rankingVisible:false,portfolioVisible:false,migrationVersion:'B06-v1',migratedAt:FieldValue.serverTimestamp(),...(!a.exists?{createdAt:FieldValue.serverTimestamp()}:{})},{merge:true});
+  for(const g of checked)tx.create(account.collection('positions').doc('gift-'+g.id),g);
+  tx.create(receipt,{result,at:FieldValue.serverTimestamp()});tx.update(approval,{consumed:true,consumedAt:FieldValue.serverTimestamp()});return result;
+ });
+});
+exports.getMyBetaMigrationStatus=onCall(securityOptions,async req=>{
+ if(!req.auth)throw new HttpsError('unauthenticated','로그인이 필요합니다.');
+ await requestBudget(req,'beta-status',15);
+ const uid=req.auth.uid,[a,g,m]=await Promise.all([db.doc('accounts/'+uid).get(),db.doc('marketOperations/beta-migration-'+uid).get(),db.doc('accounts/'+uid+'/migrations/B06-v1').get()]);
+ return {completed:m.exists,approved:g.data()?.approved===true,serverAccount:a.exists,tradingSuspended:a.data()?.tradingSuspended===true,result:m.data()?.result||null};
+});
