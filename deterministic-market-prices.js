@@ -1,0 +1,36 @@
+/* D02 candidate: pure deterministic base quotes. Not wired into live trading; ETF/derivatives and events follow in later stages. */
+(function(root){'use strict';
+function createPrices(clock,market){
+ if(!clock||clock.VERSION!=='ninestock-market-v1'||typeof market?.session!=='function'||typeof market?.profile!=='function')throw Error('D02 dependencies required');
+ const VERSION='D02-v1',DAY=1440,ANCHOR_DAY=clock.EPOCH/86400000|0,KST=32400000;
+ const cache=new Map(),round=n=>Math.max(1,Math.round(n)),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ function validate(b){if(!Array.isArray(b)||!['KR','US','COM'].includes(b[0])||typeof b[1]!=='string'||!b[1]||typeof b[3]!=='string')throw Error('D02 base asset required')}
+ function random(stream,n){return clock.random(VERSION+':'+stream,n)}
+ // Fixed calendar-day anchors, independent of account, catalogue ordering and previous visits.
+ function dayAnchor(b,d){validate(b);if(!Number.isSafeInteger(d))throw Error('invalid day');let n=d-ANCHOR_DAY+370;if(n<0)throw Error('unsupported history date');const seed=random('anchor:'+b[1],0)(),v=market.profile(b).vol;
+ const base=5000+Math.floor(seed*95000);let trend=0;
+ // Smooth, bounded monthly and weekly factors, with stable daily innovations.
+ const month=Math.floor(n/30),mf=n%30/30,week=Math.floor(n/7),wf=n%7/7;
+ const level=(k,i)=>(random(k,i)()-.5)*2;
+ trend+=.10*((1-mf)*level('market:'+b[0],month)+mf*level('market:'+b[0],month+1));
+ trend+=.08*((1-mf)*level('asset:'+b[1],month)+mf*level('asset:'+b[1],month+1));
+ trend+=.025*((1-wf)*level('week:'+b[1],week)+wf*level('week:'+b[1],week+1));
+ trend+=.012*level('day:'+b[1],n);
+ return round(base*Math.exp(trend*clamp(v,.5,2.5)));
+ }
+ function getDay(b,d){const k=JSON.stringify([b[0],b[1],b[3],d]);if(cache.has(k))return cache.get(k);
+ const start=d*86400000-KST,n=d-ANCHOR_DAY+370;if(n<1)throw Error('unsupported history date');
+ const open=dayAnchor(b,d-1),close=dayAnchor(b,d),rng=random('intraday:'+b[1],n),group=random('intraday-group:'+b[0],n);
+ const active=Array.from({length:DAY},(_,i)=>market.session(b[0],start+i*60000)),total=active.filter(Boolean).length;
+ const v=clamp(market.profile(b).vol,.5,2.5),walk=new Float64Array(total+1);let count=0;
+ for(let i=0;i<DAY;i++)if(active[i]){count++;walk[count]=walk[count-1]+(rng()-.5)*.0008*v+(group()-.5)*.00045}
+ let price=open,volume=0,hi=open,lo=open;count=0;const rows=[];
+ for(let i=0;i<DAY;i++){if(active[i]){count++;const f=count/total,bridge=walk[count]-f*walk[total];price=count===total?close:round(open*Math.exp(Math.log(close/open)*f+bridge));volume+=Math.floor(30+rng()*180*v);hi=Math.max(hi,price);lo=Math.min(lo,price)}rows.push(Object.freeze({at:start+i*60000,p:price,prev:open,volume,high:hi,low:lo,active:active[i]}))}
+ const result=Object.freeze(rows);if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(k,result);return result;
+ }
+ function quote(b,now){validate(b);const slot=clock.slot(now),at=clock.at(slot),d=Math.floor((at+KST)/86400000),i=Math.floor((at-(d*86400000-KST))/60000);return getDay(b,d)[i]}
+ function snapshot(bases,now){if(!Array.isArray(bases))throw Error('catalog required');clock.slot(now);const seen=new Set(),out=Object.create(null);for(const b of bases){if(!['KR','US','COM'].includes(b[0]))continue;validate(b);if(seen.has(b[1]))throw Error('duplicate asset '+b[1]);seen.add(b[1]);out[b[1]]=quote(b,now)}return Object.freeze(out)}
+ return Object.freeze({VERSION,quote,snapshot,dayAnchor});
+}
+if(typeof module==='object'&&module.exports)module.exports=createPrices;else root.NineDeterministicPrices=createPrices;
+})(typeof window==='undefined'?globalThis:window);
