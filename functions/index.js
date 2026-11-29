@@ -141,3 +141,48 @@ exports.cancelSpotOrder=onCall(options,async req=>{
  tx.update(account,{cash,version:FieldValue.increment(1)});tx.update(order,{status:'cancelled',reservedCash:0,result,cancelledAt:FieldValue.serverTimestamp()});return result;
  });
 });
+
+// S11: one published ranking for all clients. Only operator-verified, opted-in accounts qualify.
+const {onSchedule}=require('firebase-functions/v2/scheduler');
+const rankHidden=n=>typeof n!=='string'||!n.trim()||/^(?:로컬\s*투자자|local\s*investor|테스트|test)(?:\s*[-_]?\s*\d*)$/iu.test(n.trim().normalize('NFKC'));
+function rankingRow(id,name,kind,equity,initial){
+ if(rankHidden(name)||!Number.isFinite(equity)||!Number.isFinite(initial)||initial<=0||!Number.isSafeInteger(Math.round(equity)))return null;
+ return {id,name:name.trim().slice(0,40),kind,label:kind==='simulated'?'가상 투자자':'회원 투자자',equity:Math.round(equity),returnRate:Math.round((equity/initial-1)*10000)/100};
+}
+exports.refreshUnifiedRanking=onSchedule({region:'asia-northeast3',schedule:'every 1 minutes',timeoutSeconds:120,maxInstances:1},async()=>{
+ if(process.env.NINESTOCK_UNIFIED_RANKING!=='1')return;
+ const pointer=db.doc('marketPublic/current'),target=db.doc('rankings/current');
+ const snapshot=await db.runTransaction(async tx=>{
+  const p=(await tx.get(pointer)).data(),now=Date.now();
+  if(!p?.ready||!Number.isFinite(p.simulationAt)||now-p.simulationAt>45000||p.simulationAt>now+15000)throw Error('Ranking market unavailable');
+  const rev=pointer.collection('revisions').doc(p.epoch+'-'+p.revision),prices=new Map(),rows=[];
+  async function verified(ref,manifest){const d=(await tx.get(ref)).data();if(!d||d.epoch!==p.epoch||d.revision!==p.revision||typeof d.json!=='string'||createHash('sha256').update(d.json).digest('hex')!==manifest.sha256)throw Error('Ranking revision verification failed');return JSON.parse(d.json)}
+  for(const s of p.shards||[])for(const q of await verified(rev.collection('quotes').doc(s.id),s))prices.set(q.id,q);
+  if(prices.size!==p.count)throw Error('Incomplete ranking quotes');
+  for(const s of (p.disclosures||[]).filter(v=>v.kind==='investors'))for(const v of await verified(rev.collection('disclosures').doc(s.id),s)){
+   if(v.kind!=='simulated'||!/^SIM-\d+$/.test(v.id))continue;
+   const row=rankingRow(v.id,v.name,'simulated',v.equity,v.initialCapital);if(row)rows.push(row);
+  }
+  const eligible=await tx.get(db.collection('accounts').where('rankingEligible','==',true).limit(201));
+  if(eligible.size>200)throw Error('Ranking capacity exceeded; paginate before enabling');
+  let excluded=0;
+  for(const doc of eligible.docs){
+   const a=doc.data();
+   if(a.rankingVisible!==true||a.testAccount===true||a.marketEpoch!==p.epoch||!Number.isSafeInteger(a.cash)||a.cash<0||!Number.isFinite(a.initialCapital)||a.initialCapital<=0){excluded++;continue}
+   const [profile,positions,orders,ipos]=await Promise.all([tx.get(db.doc('nicknameOwners/'+doc.id)),tx.get(doc.ref.collection('positions').limit(501)),tx.get(doc.ref.collection('orders').where('status','==','pending').limit(501)),tx.get(doc.ref.collection('ipoSubscriptions').where('status','==','reserved').limit(501))]);
+   const name=profile.data()?.nickname;
+   if(rankHidden(name)||[positions,orders,ipos].some(v=>v.size>500)){excluded++;continue}
+   // Until margin, debt and corporate actions are reconciled, exclude incomplete accounts.
+   if(a.deposit||a.loanLow||a.loanHigh||a.debt||a.margin||a.accountReconciled!==true){excluded++;continue}
+   let equity=a.cash,ok=true;
+   for(const d of positions.docs){const v=d.data(),q=prices.get(v.id);if(v.kind!=='spot'||v.marketEpoch!==p.epoch||!Number.isSafeInteger(v.qty)||v.qty<=0||!q||q.dead||q.unlisted||!Number.isFinite(q.p)||q.p<0){ok=false;break}equity+=v.qty*q.p}
+   for(const d of orders.docs){const v=d.data();if(v.marketEpoch!==p.epoch||!['buy','sell'].includes(v.side)||!Number.isSafeInteger(v.reservedCash)||v.reservedCash<0){ok=false;break}if(v.side==='buy')equity+=v.reservedCash}
+   for(const d of ipos.docs){const v=d.data();if(v.epoch!==p.epoch||!Number.isSafeInteger(v.qty)||v.qty<0||!Number.isSafeInteger(v.price)||v.price<1){ok=false;break}equity+=v.qty*v.price}
+   const publicId='MEM-'+createHash('sha256').update('ninestock-ranking:'+doc.id).digest('hex').slice(0,24);
+   const row=ok?rankingRow(publicId,name,'member',equity,a.initialCapital):null;if(row)rows.push(row);else excluded++;
+  }
+  rows.sort((a,b)=>b.equity-a.equity||a.id.localeCompare(b.id));
+  return {schemaVersion:1,epoch:p.epoch,revision:p.revision,simulationAt:p.simulationAt,calculatedAt:now,total:rows.length,excluded,rows:rows.slice(0,100).map((v,i)=>({...v,rank:i+1}))};
+ },{readOnly:true});
+ await db.runTransaction(async tx=>{const prior=(await tx.get(target)).data(),market=(await tx.get(pointer)).data();if(market?.epoch!==snapshot.epoch||Date.now()-snapshot.simulationAt>120000)return;if(prior?.epoch===snapshot.epoch&&(prior.revision>snapshot.revision||prior.calculatedAt>=snapshot.calculatedAt))return;tx.set(target,{...snapshot,publishedAt:FieldValue.serverTimestamp()})});
+});
