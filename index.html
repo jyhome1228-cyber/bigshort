@@ -985,8 +985,28 @@ function drawQuickPeriod(){
  const now=Date.now(),dayMs=86400000,today=NineHistory.day(now),midnight=today*dayMs-32400000;
  const short=quickDays===1||quickDays===7;
  const start=quickDays===1?midnight:quickDays===7?midnight-6*dayMs:quickDays?now-quickDays*dayMs:0;
- const daily=quickDays!==1;
- const bars=NineHistory.series(state,byId(selected),daily?1440:1).filter(b=>b.t>=start&&b.t<=now&&Number.isFinite(b.c));
+ const asset=byId(selected);
+ const inRange=b=>b.t>=start&&b.t<=now&&Number.isFinite(b.c);
+ let bars;
+ if(short){
+  const minutes=NineHistory.series(state,asset,1).filter(inRange);
+  const ticks=NineHistory.series(state,asset,1/60).filter(inRange);
+  const quotes=new Map();
+  for(const b of minutes)quotes.set(Math.min(now,b.t+59999),{...b,t:Math.min(now,b.t+59999)});
+  for(const b of ticks)quotes.set(b.t,b);
+  if(ticks.length){
+   const last=ticks.at(-1);
+   const end=Math.min(now,Math.floor(last.t/60000)*60000+59999);
+   if(end>last.t&&quotes.get(end)?.c===last.c)quotes.delete(end);
+  }
+  if(quickDays===7){
+   const recordedDays=new Set([...quotes.values()].map(b=>NineHistory.day(b.t)));
+   for(const b of NineHistory.series(state,asset,1440).filter(inRange)){
+    if(!recordedDays.has(NineHistory.day(b.t)))quotes.set(b.t,b);
+   }
+  }
+  bars=[...quotes.values()].sort((a,b)=>a.t-b.t);
+ }else bars=NineHistory.series(state,asset,1440).filter(inRange);
  box.parentNode.querySelectorAll('[data-span]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.span)===quickDays)));
  if(!bars.length){box.textContent='이 기간에 기록된 시세가 없어요.';return}
  if(bars.length===1){
@@ -994,7 +1014,9 @@ function drawQuickPeriod(){
   return;
  }
  const prices=bars.map(b=>b.c),low=Math.min(...prices),high=Math.max(...prices);
- const y=price=>high===low?114:190-152*(price-low)/(high-low);
+ const center=(high+low)/2;
+ const range=Math.max(high-low,short?center*.015:0);
+ const y=price=>range?114-152*(price-center)/range:114;
  const x=index=>6+288*index/(prices.length-1);
  const path=prices.map((price,index)=>(index?'L':'M')+x(index)+' '+y(price)).join(' ');
  const color=prices.at(-1)>prices[0]?'var(--up)':prices.at(-1)<prices[0]?'var(--down)':'var(--muted)';
