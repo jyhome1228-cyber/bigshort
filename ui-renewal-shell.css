@@ -1,0 +1,42 @@
+/* R03 — desktop shell. Existing navigation elements and route handlers are preserved. */
+@media(min-width:901px){
+ :root{--nine-shell-gutter:16px;--nine-sidebar-width:280px}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{
+  position:sticky;top:0;z-index:20;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;height:auto;min-height:56px;box-sizing:border-box;
+  padding:0 var(--nine-shell-gutter);background:var(--surface);border-bottom:1px solid var(--line);
+ }
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header>#nineHomeLogo{margin:0 14px 0 0;min-height:44px;min-width:0}
+ body:not(.auth-page) header>#nineHomeLogo img{width:114px;height:auto}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark){min-width:0;min-height:54px;padding:0 9px;align-self:center;font-size:13px;font-weight:500;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent}
+ body:not(.auth-page) header>button[data-page].navactive:not(.nine-wordmark){color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark):hover{color:var(--text)}
+ body:not(.auth-page) header>#search{width:clamp(120px,14vw,220px);flex:1 1 140px;min-width:0;max-width:220px;margin:0 4px 0 auto;height:34px;padding:7px 10px;background:var(--input);border-radius:8px}
+ body:not(.auth-page) header>:is(#guideHeader,#alertsButton,#nineSettings,#nineMyPage){flex:0 0 auto;min-height:34px;align-self:center}
+ body:not(.auth-page) header>#nineSettings{padding-inline:7px;min-height:34px}
+ body:not(.auth-page) header>#nineMyPage{min-height:34px;padding-inline:7px}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) main{width:100%;max-width:none;box-sizing:border-box;padding:16px var(--nine-shell-gutter) 56px;gap:12px;grid-template-columns:minmax(0,1fr) var(--nine-sidebar-width)}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) main>#app{min-width:0;max-width:100%}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) main>aside{min-width:0}
+ body:is(.finance-mode,.feed-mode,.calendar-mode,.portfolio-mode,.my-mode,.research-mode,.rank-mode,.detail-page) main{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(min-width:901px) and (max-width:1599px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:48px 38px;gap:0 4px;padding:0 12px}
+ body:not(.auth-page) header>#nineHomeLogo{grid-row:1;grid-column:1/3;margin:0}
+ body:not(.auth-page) header>#search{grid-row:1;grid-column:3/8;width:100%;max-width:none;margin:0;box-sizing:border-box}
+ body:not(.auth-page) header>#guideHeader{grid-row:1;grid-column:8;justify-self:end}
+ body:not(.auth-page) header>#alertsButton{grid-row:1;grid-column:9;justify-self:center}
+ body:not(.auth-page) header>#nineSettings{grid-row:1;grid-column:10;justify-self:center}
+ body:not(.auth-page) header>#nineMyPage{grid-row:1;grid-column:11/13;justify-self:end}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark):not(#nineSettings):not(#nineMyPage){grid-row:2;min-height:38px;padding:0 5px;width:100%;align-self:stretch}
+ body:not(.auth-page) header>[data-page="exchange"]{grid-column:1}
+ body:not(.auth-page) header>[data-page="discover"]{grid-column:2}
+ body:not(.auth-page) header>[data-page="feed"]{grid-column:3}
+ body:not(.auth-page) header>[data-page="calendar"]{grid-column:4/6}
+ body:not(.auth-page) header>[data-page="research"]{grid-column:6/8}
+ body:not(.auth-page) header>[data-page="actions"]{grid-column:8}
+ body:not(.auth-page) header>[data-page="ranking"]{grid-column:9}
+ body:not(.auth-page) header>[data-page="account"]{grid-column:10/12}
+ body:not(.auth-page) header>[data-page="finance"]{grid-column:12}
+}
+@media(min-width:901px) and (max-width:1100px){:root{--nine-sidebar-width:220px;--nine-shell-gutter:12px}}
+@media(min-width:1920px){:root{--nine-sidebar-width:300px;--nine-shell-gutter:20px}}
