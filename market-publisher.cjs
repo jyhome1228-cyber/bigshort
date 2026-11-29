@@ -11,7 +11,7 @@ function project(state,clock,bases,session,finance={}){
  return {id,name:b?.[2]||id,market:b?.[0]||'OTHER',sector:b?.[3]||'',p,prev,volume:Number.isFinite(a.volume)?a.volume:0,dead:!!a.dead,unlisted:!!a.unlisted,haltUntil:Number.isFinite(a.haltUntil)?a.haltUntil:0,strategies:[...history.strategies(state.sharedDaily?.rows?.[id]||[],a,clock.last),...(strategyMap.get(id)||[])]};
  });
  const shards=[];for(let i=0;i<rows.length;i+=250){const quotes=rows.slice(i,i+250),json=JSON.stringify(quotes);shards.push({id:String(shards.length).padStart(4,'0'),json,sha256:crypto.createHash('sha256').update(json).digest('hex'),count:quotes.length})}
- const indices=Array.from({length:5},(_,i)=>Number(state.marketEngine?.indices?.[i]||0));
+ const indices=Array.from({length:6},(_,i)=>Number(state.marketEngine?.indices?.[i]??(i===5?20:0)));
  const sessionDetails=marketSessions.all(state,clock.last),sessions=Object.fromEntries(Object.entries(sessionDetails).map(([m,v])=>[m,v.active]));
  const daily=history.projection(state,clock.last),historyDay=history.day(clock.last);return {disclosure,daily,historyDay,schemaVersion:1,epoch:clock.epoch,revision:clock.revision,simulationAt:clock.last,ready:true,count:rows.length,indices,sessions,sessionDetails,shards};
 }
