@@ -18,7 +18,8 @@ async function poll(){if(busy)return;busy=true;try{
  }));
  const assets=Object.create(null);for(const q of results.flat()){if(typeof q.id!=='string'||Object.hasOwn(assets,q.id)||!Number.isFinite(q.p)||q.p<0||!Number.isFinite(q.prev)||q.prev<=0)throw Error('종목 데이터 오류');assets[q.id]=q}
  if(Object.keys(assets).length!==m.count)throw Error('종목 수 불일치');
- snapshot={...m,assets};receivedMono=performance.now();lastSuccess=Date.now();error='';
+ const disclosures={events:[],macro:[],companies:[]};for(const c of await Promise.all((m.disclosures||[]).map(async s=>{if(!Object.hasOwn(disclosures,s.kind))throw Error('공시 유형 오류');const d=(await getDocFromServer(doc(db,'marketPublic/current/revisions',m.epoch+'-'+m.revision,'disclosures',s.id))).data();if(!d||d.epoch!==m.epoch||d.revision!==m.revision||await hash(d.json)!==s.sha256)throw Error('공시 검증 실패');const rows=JSON.parse(d.json);if(!Array.isArray(rows))throw Error('공시 오류');return {kind:s.kind,rows}}))){disclosures[c.kind].push(...c.rows)}
+ snapshot={...m,assets,disclosures};receivedMono=performance.now();lastSuccess=Date.now();error='';
  }catch(e){error=e.message||'시장 연결 실패'}finally{busy=false;window.dispatchEvent(new Event('nine-shared-quotes'))}}
 function status(){return {busy,error,ready:!!snapshot&&!error&&Date.now()-snapshot.simulationAt<=45000&&Date.now()-lastSuccess<=45000,readOnly:true}}
 function session(m){const v=snapshot?.sessionDetails?.[m];if(!v||!status().ready)return {active:false,reason:'disconnected',seconds:null,readOnly:true};const now=snapshot.simulationAt+Math.max(0,performance.now()-receivedMono),seconds=v.next===null?null:Math.max(0,Math.ceil((v.next-now)/1000));return {...v,seconds,active:v.active&&(seconds===null||seconds>0),awaitingConfirmation:seconds===0,readOnly:true}}
