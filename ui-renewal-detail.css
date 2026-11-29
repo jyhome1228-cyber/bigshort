@@ -1,0 +1,38 @@
+/* R09 — desktop trading workspace. Existing chart, book, order and holding nodes remain intact. */
+@media(min-width:901px){
+body.detail-page main{display:block!important;max-width:none;padding:12px var(--nine-shell-gutter,16px) 48px}
+body.detail-page main>aside{display:none!important}
+.detail-page .r09-workspace{display:block;min-width:0}
+.detail-page .r09-workspace .detail-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,23%) minmax(258px,25%);gap:10px;align-items:start;min-width:0}
+.detail-page .r09-workspace .trade-workspace{display:contents}
+.detail-page .r09-workspace .detail-chart{grid-column:1;grid-row:1;min-width:0;margin:0;padding:16px}
+.detail-page .r09-workspace .trade-book{grid-column:2;grid-row:1;min-width:0;margin:0;padding:12px}
+.detail-page .r09-workspace #mobileOrder{grid-column:3;grid-row:1;min-width:0;position:sticky;top:calc(var(--header-height,56px) + 12px);max-height:calc(100dvh - var(--header-height,56px) - 24px);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:10px}
+.detail-page .r09-workspace #mobileOrder>.r1407-order{order:0;margin:0;padding:14px}
+.detail-page .r09-workspace #mobileOrder>.trade-holding{order:1;margin:0!important;padding:12px}
+.detail-page .r09-workspace #detailTabs,.detail-page .r09-workspace #detailContent{grid-column:1/-1;min-width:0}
+.detail-page .r09-workspace .detail-chart .brandheading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.detail-page .r09-workspace .detail-identity{flex:1 1 140px;min-width:0}
+.detail-page .r09-workspace .detail-identity h2{font-size:20px;margin:0;overflow-wrap:anywhere}
+.detail-page .r09-workspace .m07-stock-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.detail-page .r09-workspace .m07-stock-actions button{font-size:12px;min-height:30px;padding:5px 8px}
+.detail-page .r09-workspace .detail-chart .price{font-size:clamp(28px,2.2vw,38px);letter-spacing:0;font-weight:600;margin:12px 0 2px;font-variant-numeric:tabular-nums}
+.detail-page .r09-workspace .detail-change{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.detail-page .r09-workspace .detail-chart #chart{height:clamp(320px,48vh,560px);width:100%;max-width:100%}
+.detail-page .r09-workspace .charttools,.detail-page .r09-workspace .detail-period,.detail-page .r09-workspace .r14-chart-controls{flex-wrap:wrap;gap:4px}
+.detail-page .r09-workspace .charttools button,.detail-page .r09-workspace .detail-period button,.detail-page .r09-workspace .r14-chart-controls button{font-size:12px;padding:6px 8px;min-height:30px}
+.detail-page .r09-workspace .detail-chart .quote-facts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.detail-page .r09-workspace .quote-facts strong{font-size:12px;overflow-wrap:anywhere}
+.detail-page .r09-workspace .trade-book h2,.detail-page .r09-workspace .trade-holding h2,.detail-page .r09-workspace .r1407-order h2{font-size:15px;font-weight:600;margin-bottom:10px}
+.detail-page .r09-workspace .trade-holding-value{font-size:21px;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+.detail-page .r09-workspace #orderForm,.detail-page .r09-workspace #orderPending{min-width:0}
+.detail-page .r09-workspace .order-mode,.detail-page .r09-workspace .order-side,.detail-page .r09-workspace .order-kind{gap:5px}
+.detail-page .r09-workspace .order-mode button,.detail-page .r09-workspace .order-side button,.detail-page .r09-workspace .order-kind button{font-size:12px;padding-inline:5px;min-width:0}
+}
+@media(min-width:901px) and (max-width:1199px){
+.detail-page .r09-workspace .detail-main{grid-template-columns:minmax(0,1fr) minmax(248px,30%)}
+.detail-page .r09-workspace .detail-chart{grid-column:1;grid-row:1}
+.detail-page .r09-workspace #mobileOrder{grid-column:2;grid-row:1 / span 2}
+.detail-page .r09-workspace .trade-book{grid-column:1;grid-row:2}
+.detail-page .r09-workspace .detail-chart .quote-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
