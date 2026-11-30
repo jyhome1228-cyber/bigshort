@@ -1,7 +1,18 @@
 (function(root){
 const depths=new WeakMap();
 function tickSize(p){return p>=100000?100:p>=10000?10:p>=100?1:.01}
-function quotes(a){let t=tickSize(a.p),mid=Math.max(1,Math.round(a.p/t)),key=String(a.p)+'|'+String(a.volume||0),cached=depths.get(a);if(cached?.key===key)return cached.q;let price=n=>Number((n*t).toFixed(2)),asks=Array.from({length:10},(_,i)=>({p:price(mid+i+1),q:100+Math.floor(Math.sin(a.p+i*13)**2*900)})),bids=Array.from({length:10},(_,i)=>({p:price(mid-i-1),q:100+Math.floor(Math.cos(a.p+i*17)**2*900)})).filter(v=>v.p>0);let q={get ask(){return asks.find(v=>v.q>0)?.p??asks[0].p},get bid(){return bids.find(v=>v.q>0)?.p??bids[0]?.p??Math.max(t,a.p)},asks,bids};depths.set(a,{key,q});return q}
+function quotes(a){
+ const t=tickSize(a.p),mid=Math.max(1,Math.round(a.p/t)),epoch=a.bookAt||0,key=[a.p,a.volume||0,epoch].join('|'),cached=depths.get(a);if(cached?.key===key)return cached.q;
+ const recent=(a.history||[]).filter(p=>Number.isFinite(p)&&p>0).slice(-12),lastMove=Math.abs(Number(a.bookMove)||0);
+ const range=recent.length>1?(Math.max(...recent)-Math.min(...recent))/Math.max(.01,a.p):0,stress=Math.min(1,lastMove*160+range*8),half=1+Math.floor(stress*3);
+ const liquidity=Math.max(.4,Math.min(3,Math.sqrt(Math.max(1,a.volume||0)/50000))),seed=(a.bookSeed||0)+Math.floor(epoch/2000),price=n=>Number((n*t).toFixed(2));
+ let h=2166136261;for(const c of String(seed)+'|'+String(mid))h=Math.imul(h^c.charCodeAt(0),16777619);
+ const rng=()=>{h=(h+0x6D2B79F5)|0;let v=Math.imul(h^h>>>15,1|h);v^=v+Math.imul(v^v>>>7,61|v);return ((v^v>>>14)>>>0)/4294967296};
+ const tilt=Math.max(-.4,Math.min(.4,(Number(a.bookMove)||0)*65));
+ const quantity=(i,side)=>Math.max(1,Math.round((70+rng()*650)*(1+i*.065)*liquidity*(1-.45*stress)*(1+side*tilt)));
+ const asks=Array.from({length:10},(_,i)=>({p:price(mid+half+i),q:quantity(i,-1)})),bids=Array.from({length:10},(_,i)=>({p:price(mid-half-i),q:quantity(i,1)})).filter(v=>v.p>0);
+ const q={get ask(){return asks.find(v=>v.q>0)?.p??asks[0].p},get bid(){return bids.find(v=>v.q>0)?.p??bids[0]?.p??Math.max(t,a.p)},asks,bids};depths.set(a,{key,q});return q
+}
 function plan(a,side,qty,limit=side==='buy'?Infinity:0){if(!a||!['buy','sell'].includes(side)||!Number.isSafeInteger(qty)||qty<=0)return {legs:[],filled:0,left:0,gross:0,average:0};let left=qty,legs=[];for(const v of (side==='buy'?quotes(a).asks:quotes(a).bids)){if(side==='buy'?v.p>limit:v.p<limit)break;let n=Math.min(left,v.q);if(n>0){legs.push({level:v,p:v.p,qty:n});left-=n}if(!left)break}let filled=qty-left,gross=legs.reduce((n,v)=>n+v.p*v.qty,0);return {legs,filled,left,gross,average:filled?gross/filled:0}}
 function consume(p){for(const v of p.legs)v.level.q-=v.qty}
 function init(s){s.orders??=[];s.fills??=[];s.orderSeq??=0}
