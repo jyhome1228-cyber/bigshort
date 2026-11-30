@@ -1,0 +1,22 @@
+name: Auth regression
+on:
+  push:
+    paths:
+      - 'firebase-client.js'
+      - 'index.html'
+      - 'admin/index.html'
+      - 'auth-test.cjs'
+      - '.github/workflows/auth-regression.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:auth
