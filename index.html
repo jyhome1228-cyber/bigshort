@@ -1237,7 +1237,7 @@ try{
  if(window.NineAuthUser){
   try{
    await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live8')));
-   await import('./common-market-runtime.js?v=clock-live8');
+   await import('./common-market-runtime.js?v=c01-c02-history1');
    window.NineClockMarket.snapshot(Date.now());
   }catch(e){console.error('Shared clock startup',e);window.NineClockStartupError=e.message}
  }
