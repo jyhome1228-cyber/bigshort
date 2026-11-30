@@ -1,4 +1,5 @@
-import './firebase-client.js';
+// The application bootstrap owns authentication; do not initialize a second Firebase module.
+if(!window.NineFirebase?.auth)throw Error('Authentication is not initialized');
 import {doc,getDocFromServer} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 const db=window.NineFirebase.db;
 let snapshot=null,error='',busy=false,lastSuccess=0,receivedMono=0,historyCache=null,historyPending=null;
