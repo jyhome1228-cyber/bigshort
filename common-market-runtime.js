@@ -84,7 +84,30 @@ function liveSnapshot(now=Date.now()){
  });
  liveLast={...base,at,minuteAt:base.at,assets,indices:liveIndices};return liveLast;
 }
-function indexData(i){const s=liveLast?.minuteAt===last.at?liveLast:last,x=s.indices[i],history=s.indexHistory[i].map(p=>p.slice());if(s.at>last.at)history.push([s.at,x.value]);history.domain=[stamp(day(s.at)),stamp(day(s.at)+1)];return {...x,history,members:x.members.map(id=>baseMap.get(id)).filter(Boolean)}}
+const historicalIndexHours=new Map();
+function indexData(i){
+ const s=liveLast?.minuteAt===last.at?liveLast:last, x=s.indices[i];
+ let history;
+ if(i===5){
+  history=s.indexHistory[i].map(p=>p.slice());
+  if(s.at>last.at)history.push([s.at,x.value]);
+  history.domain=[stamp(day(s.at)),stamp(day(s.at)+1)];
+ }else{
+  const market=i<2?'KR':'US', session=M.sessionInfo(market,s.at);
+  const open=session.active?M.sessionInfo(market,session.next-D).next:session.next-D;
+  const close=M.sessionInfo(market,open).next, end=Math.min(s.at,close);
+  const known=new Map(s.indexHistory[i]);
+  history=[];
+  for(let t=open;t<end;t+=60*MIN){
+   const value=t!==stamp(day(s.at))?known.get(t):undefined;
+   history.push([t,value??cache(historicalIndexHours,t,()=>indices.historicalSnapshot(t),72)[i].value]);
+  }
+  const value=session.active?x.value:cache(historicalIndexHours,close,()=>indices.historicalSnapshot(close),72)[i].value;
+  history.push([end,value]);
+  history.domain=[open,close];
+ }
+ return {...x,history,members:x.members.map(id=>baseMap.get(id)).filter(Boolean)}
+}
 function indexHistory(i,days){const s=last,k=i+':'+days;return cache(indexCache,k,()=>{const end=day(s.at),rows=[];for(let d=end-days;d<end;d++)rows.push([stamp(d),indices.dayValue(i,d)]);rows.push([s.at,s.indices[i].value]);return rows},50)}
 function historicalBars(x,minutes){const s=last,id=x.id,b=baseMap.get(x.base||id);if(!b||!s.assets[id]||s.assets[id].unlisted)return [];const key=id+':'+minutes;return cache(seriesCache,key,()=>{const d=day(s.at),rows=[],isBase=x.lev===1&&['KR','US','COM'].includes(b[0]),ipo=s.ipos.find(p=>p.id===id),factor=ipo&&ipo.status==='listed'?ipo.listPrice/prices.historicalMinute(b,ipo.list).p:1;
  if(minutes===1/60)return [];
