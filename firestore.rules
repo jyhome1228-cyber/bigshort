@@ -13,6 +13,14 @@ service cloud.firestore {
   match /marketPrivate/{document=**} {
    allow read, write: if false;
   }
+  // Isolated beta save sync. Not authoritative trading or ranking data.
+  match /betaSavesV1/{uid} {
+   function shape() { return request.resource.data.keys().hasOnly(['payload','revision','writer','updatedAt']) && request.resource.data.payload is string && request.resource.data.payload.size() <= 700000 && request.resource.data.revision is int && request.resource.data.writer is string && request.resource.data.writer.size() <= 80 && request.resource.data.updatedAt == request.time; }
+   allow read: if own(uid);
+   allow create: if own(uid) && shape() && request.resource.data.revision == 0 && request.resource.data.payload == '';
+   allow update: if own(uid) && shape() && request.resource.data.revision == resource.data.revision + 1;
+   allow delete: if false;
+  }
   match /accounts/{uid} {
    allow read: if own(uid);
    allow write: if false;
