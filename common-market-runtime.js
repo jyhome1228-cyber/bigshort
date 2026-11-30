@@ -8,6 +8,7 @@ let quoteAt=-1,last=null;
 function cache(map,k,make,limit){if(map.has(k))return map.get(k);const v=make();if(map.size>=limit)map.delete(map.keys().next().value);map.set(k,v);return v}
 const prices={...raw,dayAnchor(b,d){return cache(anchorCache,b[1]+':'+d,()=>raw.dayAnchor(b,d),160000)},daily(b,d){return cache(dailyCache,b[1]+':'+d,()=>raw.daily(b,d),16000)},historicalMinute(b,t){return t===quoteAt?cache(quoteCache,b[1],()=>raw.historicalMinute(b,t),10000):raw.historicalMinute(b,t)}};
 const indices=root.NineDeterministicIndices(clock,prices,M,standard),products=root.NineDeterministicProducts(clock,prices,M,standard),news=root.NineDeterministicNews(clock,prices,M,root.ThehanCorporate,root.ThehanEconomy,root.NineCalendar,standard),actions=root.NineDeterministicActions(clock,prices,M,root.NineIPO,root.NineActions,root.NineCapital,standard);
+raw.setEventSource(news.priceEvents);
 const baseMap=new Map(standard.map(b=>[b[1],b])),seriesCache=new Map(),indexCache=new Map();
 // C01/C02: one IPO price projection for quotes, gift basis and chart history.
 function volumeDelta(q,prior){return Math.max(0,(q.volume||0)-(prior&&day(prior.at)===day(q.at)?prior.volume||0:0))}
