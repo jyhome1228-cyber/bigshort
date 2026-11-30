@@ -18,7 +18,8 @@ function createNews(clock,prices,market,corporate,economy,calendar,bases){
  const cache=new Map();function events(d){if(cache.has(d))return cache.get(d);const rows=[...corporateDay(d),...macroDay(d),...companies.map(b=>earnings(b,d)).filter(Boolean),...indicators(d)].sort((a,b)=>a.timestamp-b.timestamp||(a.eventId<b.eventId?-1:1));if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(d,rows);return rows}
  function feed(now,days=7){const at=clock.at(clock.slot(now));if(!Number.isInteger(days)||days<1||days>30)throw Error('invalid lookback');let rows=[];for(let d=day(at)-days+1;d<=day(at);d++)rows.push(...events(d).filter(e=>e.timestamp<=at));return JSON.parse(JSON.stringify(rows.reverse()))}
  function schedule(now,days=7){const at=clock.at(clock.slot(now));if(!Number.isInteger(days)||days<1||days>30)throw Error('invalid horizon');let rows=[];for(let d=day(at);d<day(at)+days;d++)for(const b of companies){const t=earningsAt(b,d);if(t===null||t<=at)continue;const f=forecast(b,d);rows.push({id:b[1],name:b[2],market:b[0],at:t,eventId:'D05:E:'+b[1]+':'+d,confirmed:true,forecastRevenue:f.forecastRevenue,forecastProfit:f.forecastProfit})}return rows.sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1))}
- return Object.freeze({VERSION,feed,schedule});
+ function reports(id,now,count=4){const b=companies.find(x=>x[1]===id);if(!b)return [];const at=clock.at(clock.slot(now)),out=[];for(let d=day(at);d>=day(at)-35&&out.length<count;d--){const e=earnings(b,d);if(e&&e.timestamp<=at)out.push(e.report)}return out}
+ return Object.freeze({VERSION,feed,schedule,reports});
 }
 if(typeof module==='object'&&module.exports)module.exports=createNews;else root.NineDeterministicNews=createNews;
 })(typeof window==='undefined'?globalThis:window);
