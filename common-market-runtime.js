@@ -22,7 +22,33 @@ function snapshot(now=Date.now()){
  const ix=indices.snapshot(at,samples.at(-1).quotes),history=ix.map(x=>[[start,x.prev]]);for(const p of samples){const v=indices.historicalSnapshot(p.t,p.quotes);for(let i=0;i<v.length;i++)if(p.t>start)history[i].push([p.t,v[i].value])}
  last={version:clock.VERSION,at,assets,bases:rows,ipos:ipoRows,indices:ix,indexHistory:history,news:news.feed(at,7).slice(0,200),earnings:news.schedule(at,8)};return last
 }
-function indexData(i){const s=last,x=s.indices[i],history=s.indexHistory[i].map(p=>p.slice());history.domain=[stamp(day(s.at)),stamp(day(s.at)+1)];return {...x,history,members:x.members.map(id=>baseMap.get(id)).filter(Boolean)}}
+// Two-second public ticks are a pure function of the fixed market minute and UTC slot.
+// Keep the underlying minute engine and its historical close series unchanged.
+const LIVE_STEP=2000;
+function liveQuote(q,at,minute){
+ const active=q.active&&!q.dead&&!q.unlisted;
+ if(!active||at===minute)return {...q,at};
+ const phase=(at-minute)/MIN,step=Math.floor((at-minute)/LIVE_STEP);
+ const rng=clock.random('live-v1:'+q.id,Math.floor((at-clock.EPOCH)/LIVE_STEP));
+ const amplitude=Math.min(.0018,.00065*Math.sqrt(Math.abs(q.lev||1)));
+ const offset=(rng()-.5)*2*amplitude*Math.sin(Math.PI*phase);
+ const p=Math.max(.01,Math.round(q.p*(1+offset)*100)/100);
+ return {...q,p,at,volume:q.volume,history:[...q.history.slice(0,-1),p]};
+}
+let liveLast=null;
+function liveSnapshot(now=Date.now()){
+ const base=snapshot(now),at=Math.floor(now/LIVE_STEP)*LIVE_STEP;
+ if(liveLast?.at===at&&liveLast.minuteAt===base.at)return liveLast;
+ const assets=Object.fromEntries(Object.entries(base.assets).map(([id,q])=>[id,liveQuote(q,at,base.at)]));
+ const liveIndices=base.indices.map(ix=>{
+ if(ix.id===5)return ix;
+ let weighted=0,total=0;for(const id of ix.members){const q=base.assets[id],v=assets[id],b=baseMap.get(id);if(!q||!v||!b||q.p<=0)continue;const w=Math.sqrt(M.profile(b).shares);weighted+=(v.p/q.p-1)*w;total+=w}
+ const value=Math.round(ix.value*(1+(total?weighted/total:0))*100)/100;
+ return {...ix,value,delta:Math.round((value-ix.prev)*100)/100,change:Math.round((value/ix.prev-1)*10000)/100,at};
+ });
+ liveLast={...base,at,minuteAt:base.at,assets,indices:liveIndices};return liveLast;
+}
+function indexData(i){const s=liveLast?.minuteAt===last.at?liveLast:last,x=s.indices[i],history=s.indexHistory[i].map(p=>p.slice());if(s.at>last.at)history.push([s.at,x.value]);history.domain=[stamp(day(s.at)),stamp(day(s.at)+1)];return {...x,history,members:x.members.map(id=>baseMap.get(id)).filter(Boolean)}}
 function indexHistory(i,days){const s=last,k=i+':'+days;return cache(indexCache,k,()=>{const end=day(s.at),rows=[];for(let d=end-days;d<end;d++)rows.push([stamp(d),indices.dayValue(i,d)]);rows.push([s.at,s.indices[i].value]);return rows},50)}
 function history(x,minutes){const s=last,id=x.id,b=baseMap.get(x.base||id);if(!b||!s.assets[id]||s.assets[id].unlisted)return [];const key=id+':'+minutes;return cache(seriesCache,key,()=>{const d=day(s.at),rows=[],isBase=x.lev===1&&['KR','US','COM'].includes(b[0]),ipo=s.ipos.find(p=>p.id===id),factor=ipo&&ipo.status==='listed'?ipo.listPrice/prices.historicalMinute(b,ipo.list).p:1;
  if(minutes===1/60)return [];
@@ -33,5 +59,5 @@ function history(x,minutes){const s=last,id=x.id,b=baseMap.get(x.base||id);if(!b
 function companyReports(id,now=last?.at){return news.reports(id,now)}
 function fundamentals(id){const s=last,b=baseMap.get(id),q=s?.assets[id];if(!b||!q||q.unlisted||q.dead||!['KR','US'].includes(b[0]))return null;const reports=companyReports(id,s.at);if(!reports.length)return null;const shares=M.profile(b).shares,net=reports.reduce((n,r)=>n+r.net,0)*4/reports.length;let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const book=prices.dayAnchor(b,Math.floor((clock.EPOCH+K)/D)-1)*shares/(.55+(h%230)/100),payout=h%5===0?0:.18+(h%58)/100;return {per:net>0?q.p*shares/net:null,pbr:q.p*shares/book,yield:Math.max(0,net*payout)/(q.p*shares)*100,reports,shares,book,payout,net}}
 function strategy(x,k){const s=last,b=baseMap.get(x.id);if(!b||x.lev!==1)return false;if(['value','yield','growth'].includes(k)){const f=fundamentals(x.id);if(!f)return false;const [a,b]=f.reports;return k==='value'?f.per>0&&f.per<=10&&f.pbr>0&&f.pbr<=1.5:k==='yield'?f.yield>=3:!!(a&&b&&b.revenue>0&&a.revenue>=b.revenue*1.1&&a.profit>0)}if(k==='earnings')return s.earnings.some(p=>p.id===x.id&&p.at<=s.at+7*D);if(k==='ipo')return s.ipos.some(p=>p.id===x.id&&p.status==='listed'&&s.at-p.list<7*D);if(!['KR','US'].includes(b[0]))return false;const d=day(s.at),p=Array.from({length:6},(_,i)=>prices.dayAnchor(b,d-6+i));const trend=(n,sign)=>p.slice(-n-1).slice(1).every((v,i)=>sign*(v-p.slice(-n-1)[i])>0);if(k==='streak3'||k==='streak5')return trend(Number(k.at(-1)),1);if(k==='fall3'||k==='fall5')return trend(Number(k.at(-1)),-1);if(k==='volume'){const ipo=s.ipos.find(v=>v.id===x.id),first=ipo?day(ipo.list):d-6;if(first>d-6)return false;const vols=Array.from({length:6},(_,i)=>prices.daily(b,d-6+i).v),avg=vols.slice(0,5).reduce((a,v)=>a+v,0)/5;return avg>0&&Math.max(vols[5],s.assets[x.id]?.volume||0)>=2*avg}if(k==='rebound')return p.at(-2)<p.at(-3)&&p.at(-1)>p.at(-2);if(k==='volatile'){const r=p.slice(1).map((v,i)=>v/p[i]-1),m=r.reduce((a,v)=>a+v,0)/r.length;return Math.sqrt(r.reduce((a,v)=>a+(v-m)**2,0)/r.length)>=.03}return null}
-root.NineClockMarket={snapshot,slot,indexData,indexHistory,history,strategy,companyReports,fundamentals,get:()=>last};
+root.NineClockMarket={snapshot,liveSnapshot,liveQuote,slot,indexData,indexHistory,history,strategy,companyReports,fundamentals,get:()=>last};
 })(window);
