@@ -39,7 +39,8 @@ let liveLast=null;
 function liveSnapshot(now=Date.now()){
  const base=snapshot(now),at=Math.floor(now/LIVE_STEP)*LIVE_STEP;
  if(liveLast?.at===at&&liveLast.minuteAt===base.at)return liveLast;
- const assets=Object.fromEntries(Object.entries(base.assets).map(([id,q])=>[id,liveQuote(q,at,base.at)]));
+ const assets=Object.fromEntries(Object.entries(base.assets).filter(([id,q])=>q.lev===1).map(([id,q])=>[id,liveQuote(q,at,base.at)]));
+ for(const [id,q] of Object.entries(base.assets)){if(q.lev===1)continue;const underlying=assets[q.base],anchor=base.assets[q.base];let v={...q,at};if(q.active&&!q.dead&&!q.unlisted&&underlying&&anchor?.prev>0){const p=Math.max(.01,Math.round((q.p+q.prev*q.lev*(underlying.p-anchor.p)/anchor.prev)*100)/100);v={...v,p,history:[...q.history.slice(0,-1),p]}}assets[id]=v}
  const liveIndices=base.indices.map(ix=>{
  if(ix.id===5)return ix;
  let weighted=0,total=0;for(const id of ix.members){const q=base.assets[id],v=assets[id],b=baseMap.get(id);if(!q||!v||!b||q.p<=0)continue;const w=Math.sqrt(M.profile(b).shares);weighted+=(v.p/q.p-1)*w;total+=w}
@@ -70,7 +71,7 @@ function aggregateBars(rows,minutes){
 function currentTicks(id){
  const s=last,q=s?.assets[id],live=liveLast?.minuteAt===s?.at?liveLast:null;if(!q||q.unlisted||q.dead)return [];
  const end=live?.at??s.at,rows=[];let prev=q.p;
- for(let t=s.at;t<=end;t+=LIVE_STEP){const v=liveQuote(q,t,s.at).p;rows.push({t,o:prev,h:Math.max(prev,v),l:Math.min(prev,v),c:v,v:0});prev=v}
+ for(let t=s.at;t<=end;t+=LIVE_STEP){const anchor=s.assets[q.base];const v=q.lev!==1&&anchor?.prev>0&&q.active?Math.max(.01,Math.round((q.p+q.prev*q.lev*(liveQuote(anchor,t,s.at).p-anchor.p)/anchor.prev)*100)/100):liveQuote(q,t,s.at).p;rows.push({t,o:prev,h:Math.max(prev,v),l:Math.min(prev,v),c:v,v:0});prev=v}
  return rows;
 }
 function history(x,minutes){
