@@ -79,9 +79,25 @@ function currentTicks(id){
  for(let t=s.at;t<=end;t+=LIVE_STEP){const anchor=s.assets[q.base];const v=q.lev!==1&&anchor?.prev>0&&q.active?Math.max(.01,Math.round((q.p+q.prev*q.lev*(liveQuote(anchor,t,s.at).p-anchor.p)/anchor.prev)*100)/100):liveQuote(q,t,s.at).p;rows.push({t,o:prev,h:Math.max(prev,v),l:Math.min(prev,v),c:v,v:0});prev=v}
  return rows;
 }
+// Reconstruct the recent public tick tape from the same fixed clock, not from login time.
+// The current-minute overlay remains separate so earlier ticks cannot alter the current candle.
+function recentTicks(x){
+ const s=last,q=s?.assets[x.id],b=baseMap.get(x.base||x.id);
+ if(!q||q.unlisted||q.dead||!b)return [];
+ if(q.lev!==1||!['KR','US','COM'].includes(b[0]))return currentTicks(x.id);
+ const ipo=s.ipos.find(p=>p.id===x.id),factor=ipo?ipo.listPrice/prices.historicalMinute(b,ipo.list).p:1;
+ const first=Math.max(clock.EPOCH,s.at-4*MIN,ipo?.list||0),rows=cache(seriesCache,'ticks:'+x.id,()=>{const rows=[];
+ for(let minute=first;minute<s.at;minute+=MIN){
+  const raw=prices.historicalMinute(b,minute),price=ipo?ipoPrice(raw.p,factor):raw.p;
+  const base={...raw,id:x.id,lev:1,p:price,history:[price]};
+  let previous=price;
+  for(let t=minute;t<minute+MIN;t+=LIVE_STEP){const p=liveQuote(base,t,minute).p;rows.push({t,o:previous,h:Math.max(previous,p),l:Math.min(previous,p),c:p,v:0});previous=p}
+ }
+ return rows},12);return rows.concat(currentTicks(x.id));
+}
 function history(x,minutes){
  const s=last;if(!s||!s.assets[x.id]||s.assets[x.id].unlisted||![1/60,1,5,15,30,60,120,240,1440,10080,43200,525600].includes(minutes))return [];
- if(minutes===1/60)return currentTicks(x.id);
+ if(minutes===1/60)return recentTicks(x);
  const unit=minutes>=1440?1440:1;
  const base=historicalBars(x,unit),ticks=currentTicks(x.id);if(!ticks.length)return minutes===unit?base:aggregateBars(base,minutes);
  const rows=base.slice(),lastBar=rows.at(-1),tick=ticks.at(-1),t=calendarBucket(tick.t,unit);
