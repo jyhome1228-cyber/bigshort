@@ -1059,7 +1059,7 @@ function mobileChartSamples(bars,short){
 }
 function drawQuickPeriod(){
  const box=document.getElementById('quickPlot');
- const now=Date.now(),dayMs=86400000,today=NineHistory.day(now),midnight=today*dayMs-32400000;
+ const now=lastLiveAt||Date.now(),dayMs=86400000,today=NineHistory.day(now),midnight=today*dayMs-32400000;
  const short=quickDays===1||quickDays===7;
  const start=quickDays===1?midnight:quickDays===7?midnight-6*dayMs:quickDays?now-quickDays*dayMs:0;
  const asset=byId(selected);
@@ -1117,11 +1117,11 @@ function drawNineChart(){
  const c=document.getElementById('chart');if(!c)return;bindNineChart(c);
  const a=state.assets[selected],all=NineHistory.series(state,byId(selected),chartPeriod).filter(b=>[b.t,b.o,b.h,b.l,b.c,b.v].every(Number.isFinite)),key=selected+':'+chartPeriod+':'+chartDays;
  if(chartView.key!==key){chartReset();chartView.key=key}
- const cutoff=chartDays===1?NineHistory.day(Date.now())*86400000-32400000:Date.now()-chartDays*86400000;const requested=chartPeriod===1/60?all.length:chartDays?all.filter(b=>b.t>=cutoff).length:all.length;if(chartView.auto)chartView.count=requested;chartView.total=all.length;chartView.count=Math.min(all.length,Math.max(0,chartView.count));chartView.offset=Math.max(0,Math.min(all.length-chartView.count,chartView.offset));
+ const cutoff=chartDays===1?NineHistory.day(Date.now())*86400000-32400000:Date.now()-chartDays*86400000;const requested=chartPeriod===1/60?all.length:chartDays?all.filter(b=>b.t>=cutoff).length:all.length;if(chartView.auto)chartView.count=Math.min(requested,chartPeriod<1440?Math.max(40,Math.floor((c.clientWidth||900)/7)):requested);if(!chartView.auto&&chartView.offset>0&&all.length>chartView.total)chartView.offset+=all.length-chartView.total;chartView.total=all.length;chartView.count=Math.min(all.length,Math.max(0,chartView.count));chartView.offset=Math.max(0,Math.min(all.length-chartView.count,chartView.offset));
  const end=all.length-chartView.offset,start=Math.max(0,end-chartView.count),bars=all.slice(start,end),note=document.getElementById('chartnote'),info=document.getElementById('r14ChartInfo');
  document.querySelectorAll('[data-chartnav="latest"]').forEach(e=>{e.hidden=chartView.offset===0});document.querySelectorAll('[data-chartdays]').forEach(e=>{const on=Number(e.dataset.chartdays)===chartDays;e.classList.toggle('active',on);e.setAttribute('aria-pressed',String(on))});document.querySelectorAll('[data-period]').forEach(e=>{const on=Number(e.dataset.period)===chartPeriod;e.classList.toggle('active',on);e.setAttribute('aria-pressed',String(on))});
  document.querySelectorAll('[data-chartma]').forEach(e=>{const on=chartMAs.has(Number(e.dataset.chartma));e.classList.toggle('active',on);e.setAttribute('aria-pressed',String(on))});
- if(note)note.textContent=chartPeriod===1/60?'1초봉 · 실제 게임 시세 갱신은 3초마다 · 최근 10분 · 현재 접속 중 수집 기록':bars.length?bars.length+' / '+all.length+'개 봉 · 한국시간 · E 실적 발표':'해당 기간에 수집된 시세가 없어요.';
+ if(note)note.textContent=chartPeriod===1/60?'실시간 틱 · 2초 단위 · 현재 분':bars.length?bars.length+' / '+all.length+'개 봉 · 한국시간 · E 실적 발표':'해당 기간에 수집된 시세가 없어요.';
  const w=c.clientWidth,h=c.clientHeight;if(w<100||h<100)return;const dpr=Math.min(2,window.devicePixelRatio||1);
  let cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const css=getComputedStyle(document.documentElement),color=k=>css.getPropertyValue(k).trim(),muted=color('--muted'),line=color('--line'),up=color('--up'),down=color('--down'),accent=color('--accent'),surface=color('--surface'),ink=color('--text');
@@ -1237,8 +1237,8 @@ clearTimeout(bootTimer);
 try{
  if(window.NineAuthUser){
   try{
-   await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live6')));
-   await import('./common-market-runtime.js?v=clock-live6');
+   await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live7')));
+   await import('./common-market-runtime.js?v=clock-live7');
    window.NineClockMarket.snapshot(Date.now());
   }catch(e){console.error('Shared clock startup',e);window.NineClockStartupError=e.message}
  }
