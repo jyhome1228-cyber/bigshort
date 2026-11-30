@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.cjs",
     "test": "node market-test.cjs",
-    "test:deterministic": "node deterministic-integration-test.cjs"
+    "test:deterministic": "node deterministic-integration-test.cjs",
+    "test:auth": "node --test auth-test.cjs"
   },
   "engines": {
     "node": ">=20"
