@@ -7,7 +7,7 @@ function createActions(clock,prices,market,ipo,actions,capital,bases){
  if(!companies.length||new Set(companies.map(b=>b[1])).size!==companies.length)throw Error('invalid catalog');
  function rng(stream,d){return clock.random(VERSION+':'+stream,d-epoch+370)}
  function ipoDay(d,at){if(d<epoch)return [];const offset=d-epoch,out=[];for(let slot=0;slot<4;slot++)for(const m of ['KR','US']){
- let b;if(slot===0){b=actions.dailyCatalog[offset*2+(m==='US'?1:0)]||ipo.row(offset-actions.dailyCatalog.length/2,m)}else{b=ipo.row((d-18000)*3+slot,m).slice();b[1]=(m==='KR'?'KXIPO':'UXIPO')+d+'-'+slot;b[2]=b[2].replace(/\s\d+$/,'')+' '+String(d%10000).padStart(4,'0')+'-'+slot}
+ let b;if(slot===0){b=actions.dailyCatalog[offset*2+(m==='US'?1:0)]||ipo.row(offset-actions.dailyCatalog.length/2,m)}else{b=ipo.row((d-18000)*3+slot,m).slice();b[1]=(m==='KR'?'KXIPO':'UXIPO')+d+'-'+slot;b[2]=ipo.cleanName(b[2])}
  if(b[0]!==m||!Number.isSafeInteger(b[4])||b[4]<1)throw Error('invalid IPO row');
  const open=stamp(d,slot*360),close=open+330*M,list=open+360*M,status=at<open?'scheduled':at<close?'open':at<list?'closed':'listed';
  const row={id:b[1],name:b[2],market:m,sector:b[3],price:b[4],open,close,list,status,eventId:'D06:IPO:'+b[1],allocationRate:.6};
