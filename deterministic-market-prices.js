@@ -26,8 +26,15 @@ function createPrices(clock,market){
  const active=Array.from({length:DAY},(_,i)=>market.session(b[0],start+i*60000)),total=active.filter(Boolean).length;
  const v=clamp(market.profile(b).vol,.5,2.5),walk=new Float64Array(total+1);let count=0;
  for(let i=0;i<DAY;i++)if(active[i]){count++;walk[count]=walk[count-1]+(rng()-.5)*.0008*v+(group()-.5)*.00045}
+ // V05/V06: effective from the next Korean calendar day to preserve all prior trades.
+// A bounded correlated trend overlay returns to zero at the daily closing anchor.
+ const TREND_START=Date.UTC(2026,10,30,15,0),enhanced=start>=TREND_START;
+ const trend=new Float64Array(total+1);
+ if(enhanced){const tr=random('trend-v05:'+b[1],n),marketR=random('market-trend-v05:'+b[0],n);let pressure=0,target=0,remaining=0,marketPressure=0,marketTarget=0,marketRemaining=0;
+ for(let j=1;j<=total;j++){if(remaining--<=0){target=(tr()-.5)*.0015*v;remaining=12+Math.floor(tr()*48)}if(marketRemaining--<=0){marketTarget=(marketR()-.5)*.0005;marketRemaining=25+Math.floor(marketR()*65)}pressure=.88*pressure+.12*target;marketPressure=.94*marketPressure+.06*marketTarget;trend[j]=trend[j-1]+pressure+marketPressure}
+ }
  const activity=volumeFactor(b,d);let price=open,volume=0,hi=open,lo=open;count=0;const rows=[];
- for(let i=0;i<DAY;i++){if(active[i]){count++;const f=count/total,bridge=walk[count]-f*walk[total];price=count===total?close:round(open*Math.exp(Math.log(close/open)*f+bridge));volume+=Math.floor((30+rng()*180*v)*activity);hi=Math.max(hi,price);lo=Math.min(lo,price)}rows.push(Object.freeze({at:start+i*60000,p:price,prev:open,volume,high:hi,low:lo,active:active[i]}))}
+ for(let i=0;i<DAY;i++){if(active[i]){count++;const f=count/total,bridge=walk[count]-f*walk[total],overlay=enhanced?clamp(trend[count]-f*trend[total],-.12,.12):0,previous=price;price=count===total?close:round(open*Math.exp(Math.log(close/open)*f+bridge+overlay));const move=Math.abs(Math.log(price/previous)),baseVolume=(30+rng()*180*v)*activity,flow=enhanced?1+Math.min(4,move*950):1;volume+=Math.floor(baseVolume*flow);hi=Math.max(hi,price);lo=Math.min(lo,price)}rows.push(Object.freeze({at:start+i*60000,p:price,prev:open,volume,high:hi,low:lo,active:active[i]}))}
  const result=Object.freeze(rows);if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(k,result);return result;
  }
  function quote(b,now){validate(b);const slot=clock.slot(now),at=clock.at(slot),d=Math.floor((at+KST)/86400000),i=Math.floor((at-(d*86400000-KST))/60000);return getDay(b,d)[i]}
