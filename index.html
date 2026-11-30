@@ -1232,12 +1232,12 @@ try{
  if(window.NineAuthUser){
   try{
    await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live1')));
-   await import('./common-market-runtime.js?v=clock-live1');
+   await import('./common-market-runtime.js?v=clock-live2');
    window.NineClockMarket.snapshot(Date.now());
   }catch(e){console.error('Shared clock startup',e);window.NineClockStartupError=e.message}
  }
  for(const source of document.querySelectorAll('script[data-nine-start]')){const script=document.createElement('script');script.textContent=source.textContent;document.body.appendChild(script)}
-}finally{document.getElementById('nineIntro')?.remove();document.getElementById('nineBoot')?.classList.add('nine-loaded')}
+}finally{document.getElementById('nineIntro')?.remove();document.getElementById('nineBoot')?.classList.add('nine-loaded');const host=document.getElementById('app');if(host&&!host.textContent.trim()){host.innerHTML='<section class="panel" style="padding:24px"><h2>화면을 불러오지 못했어요.</h2><p>기존 계좌 및 거래 기록은 유지됩니다.</p><button type="button" id="nineStartupRetry">다시 연결하기</button></section>';document.getElementById('nineStartupRetry').onclick=()=>location.reload()}}
 </script><style>
 .quick-chart,.quick-chart-tools{display:none}
 @media(max-width:900px){
