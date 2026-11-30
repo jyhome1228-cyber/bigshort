@@ -19,7 +19,16 @@ function createNews(clock,prices,market,corporate,economy,calendar,bases){
  function feed(now,days=7){const at=clock.at(clock.slot(now));if(!Number.isInteger(days)||days<1||days>30)throw Error('invalid lookback');let rows=[];for(let d=day(at)-days+1;d<=day(at);d++)rows.push(...events(d).filter(e=>e.timestamp<=at));return JSON.parse(JSON.stringify(rows.reverse()))}
  function schedule(now,days=7){const at=clock.at(clock.slot(now));if(!Number.isInteger(days)||days<1||days>30)throw Error('invalid horizon');let rows=[];for(let d=day(at);d<day(at)+days;d++)for(const b of companies){const t=earningsAt(b,d);if(t===null||t<=at)continue;const f=forecast(b,d);rows.push({id:b[1],name:b[2],market:b[0],at:t,eventId:'D05:E:'+b[1]+':'+d,confirmed:true,forecastRevenue:f.forecastRevenue,forecastProfit:f.forecastProfit})}return rows.sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1))}
  function reports(id,now,count=4){const b=companies.find(x=>x[1]===id);if(!b)return [];const at=clock.at(clock.slot(now)),out=[];for(let d=day(at);d>=day(at)-35&&out.length<count;d--){const e=earnings(b,d);if(e&&e.timestamp<=at)out.push(e.report)}return out}
- return Object.freeze({VERSION,feed,schedule,reports});
+ // V07: index the very same published event rows by symbol, once per day.
+ const impactCache=new Map();
+ function priceEvents(b,d){
+ if(!impactCache.has(d)){const map=new Map(),add=(id,e,impact)=>{if(!Number.isFinite(impact)||!impact)return;const list=map.get(id)||[];list.push({timestamp:e.timestamp,impact,eventId:e.eventId});map.set(id,list)};
+ for(const e of events(d)){if(e.id!=='ALL'){add(e.id,e,e.report?.impactTarget??(e.stage==='rumor'?(e.impact||0)*.25:e.impact));continue}if(e.impacts)for(const [id,v] of Object.entries(e.impacts))add(id,e,v*.45);
+ else if(e.report)for(const id of e.affected||[])add(id,e,clamp(-e.report.surprise*.003,-.015,.015))}
+ if(impactCache.size>=32)impactCache.delete(impactCache.keys().next().value);impactCache.set(d,map)}
+ return impactCache.get(d).get(b[1])||[]
+ }
+ return Object.freeze({VERSION,feed,schedule,reports,priceEvents});
 }
 if(typeof module==='object'&&module.exports)module.exports=createNews;else root.NineDeterministicNews=createNews;
 })(typeof window==='undefined'?globalThis:window);
