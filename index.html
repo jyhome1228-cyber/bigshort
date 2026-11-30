@@ -258,7 +258,7 @@ function syncIPO(now){
  state.news=snap.news.map(n=>({...n,time:n.time||new Date(n.timestamp).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})}));
  state.corporate={next:snap.at,seq:0,profiles:{},pending:{},history:{},follow:[]};
  const plans=new Map();for(const p of snap.earnings)if(!plans.has(p.id))plans.set(p.id,p);
- for(const b of snap.bases){const a=state.assets[b[1]];if(!a||a.unlisted||a.dead||!['KR','US'].includes(b[0]))continue;const p=ThehanCorporate.record(state,b,snap.at),plan=plans.get(b[1]);if(plan){p.next=plan.at;p.forecastRevenue=plan.forecastRevenue;p.forecastProfit=plan.forecastProfit}p.reports=state.news.filter(n=>n.id===b[1]&&n.category==='실적 발표'&&n.report&&Number.isFinite(n.report.revenue)&&Number.isFinite(n.report.profit)).slice(0,4).map(n=>({...n.report,at:n.timestamp,label:n.report.label||'정기 실적'}));state.corporate.history[b[1]]=state.news.filter(n=>n.id===b[1])}
+ for(const b of snap.bases){const a=state.assets[b[1]];if(!a||a.unlisted||a.dead||!['KR','US'].includes(b[0]))continue;const p=ThehanCorporate.record(state,b,snap.at),plan=plans.get(b[1]);if(plan){p.next=plan.at;p.forecastRevenue=plan.forecastRevenue;p.forecastProfit=plan.forecastProfit}p.reports=window.NineClockMarket.companyReports(b[1],snap.at);const f=window.NineClockMarket.fundamentals(b[1]);if(f){p.shares=f.shares;const latest=f.reports[0];p.finance={book:f.book,debt:f.book*.4,baseRevenue:latest.revenue,baseProfit:latest.profit,baseNet:latest.net,applied:f.reports.map(r=>r.at),dividendRate:f.payout};a.per=f.per;a.pbr=f.pbr};state.corporate.history[b[1]]=state.news.filter(n=>n.id===b[1])}
  state.calendar={start:window.NineDeterministicClock.EPOCH,results:[],last:{},pending:{},plans:{}};
  for(const n of state.news)if(n.eventId?.startsWith('D05:I:')&&n.report){const id=n.eventId.slice(6);state.calendar.results.push({id,at:n.timestamp,published:n.timestamp,actual:n.report.actual,forecast:n.report.forecast,unit:n.report.unit})}
  state.cycle={phase:'normal',halts:{},history:[],since:window.NineDeterministicClock.EPOCH};
@@ -314,7 +314,7 @@ let r13Strategy='all',r13Cache=new Map(),r13CacheAt=0,rankFrame=0;function queue
 const r13Options=[['all','전체','모든 거래 가능한 종목'],['streak3','3일 연속 상승','완료된 일봉 종가가 3거래일 연속 상승'],['streak5','5일 연속 상승','완료된 일봉 종가가 5거래일 연속 상승'],['fall3','3일 연속 하락','완료된 일봉 종가가 3거래일 연속 하락'],['fall5','5일 연속 하락','완료된 일봉 종가가 5거래일 연속 하락'],['value','저평가 후보','0 < PER ≤ 10, 0 < PBR ≤ 1.5'],['yield','고배당 후보','추정 연간 배당수익률 3% 이상'],['growth','실적 성장주','최근 두 번의 발표 매출 10% 이상 증가, 최근 영업이익 흑자'],['volume','거래량 급증','오늘 또는 직전 완료 일봉 거래량이 이전 5일 평균의 2배 이상'],['rebound','반등 후보','최근 2일 연속 하락 이후 오늘 또는 직전 완료 일봉 반등'],['earnings','실적 발표 예정','향후 7일 이내 확정 실적 일정'],['volatile','변동성 높은 종목','완료된 최근 5일 수익률의 표준편차 3% 이상'],['leveraged','레버리지·인버스','2·3·5배 및 인버스 상품'],['ipo','신규 상장','상장 후 7일 이내']];
 function r13Panel(){return '<section class="r13-screen"><div class="r13-head"><strong>조건별 종목 탐색</strong><small>게임 데이터 기준</small></div><div class="r13-chips" role="group" aria-label="탐색 조건">'+r13Options.map(([k,n,d])=>'<button type="button" data-r13-strategy="'+k+'" aria-pressed="'+(r13Strategy===k)+'" title="'+escapeHTML(d)+'">'+n+'</button>').join('')+'</div><p class="r13-rule">'+escapeHTML(r13Options.find(o=>o[0]===r13Strategy)?.[2]||'')+'</p><small>최근 30일 일봉을 사용합니다. 가치·배당 지표도 게임 추정치입니다.</small></section>'}
 function r13Match(x,now=Date.now()){
- const k=r13Strategy;if(k==='all')return true;if(k==='leveraged')return x.lev!==1;if(k==='ipo')return NineExplore.matches(state,x,'ipo',now);
+ const k=r13Strategy;if(k==='all')return true;if(k==='leveraged')return x.lev!==1;if(k==='ipo')return commonReady()&&window.NineClockMarket.strategy(x,k);
  if(x.lev!==1||!['KR','US'].includes(x.market))return false;
  if(commonReady()){const value=window.NineClockMarket.strategy(x,k);if(value!==null)return value}
  if(r13CacheAt!==commonSnapshot?.at){r13Cache.clear();r13CacheAt=commonSnapshot?.at}const key=k+':'+x.id;if(r13Cache.has(key))return r13Cache.get(key);
@@ -1232,8 +1232,8 @@ clearTimeout(bootTimer);
 try{
  if(window.NineAuthUser){
   try{
-   await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live4')));
-   await import('./common-market-runtime.js?v=clock-live4');
+   await Promise.all(['catalog.js','deterministic-market-clock.js','deterministic-market-prices.js','deterministic-market-indices.js','deterministic-market-news.js','deterministic-market-actions.js','deterministic-market-products.js'].map(f=>import('./'+f+'?v=clock-live5')));
+   await import('./common-market-runtime.js?v=clock-live5');
    window.NineClockMarket.snapshot(Date.now());
   }catch(e){console.error('Shared clock startup',e);window.NineClockStartupError=e.message}
  }
