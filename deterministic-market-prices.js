@@ -18,14 +18,16 @@ function createPrices(clock,market){
  trend+=.012*level('day:'+b[1],n);
  return round(base*Math.exp(trend*clamp(v,.5,2.5)));
  }
+ // Volume activity is deterministic by symbol and date, independent of price RNG.
+ function volumeFactor(b,d){const n=d-ANCHOR_DAY+370,r=random('volume-day:'+b[1],n),u=r();return (.65+r()*.7)*(u<.075?3.2+r()*2.8:u<.20?1.4+r()*.8:1)}
  function getDay(b,d){const k=JSON.stringify([b[0],b[1],b[3],d]);if(cache.has(k))return cache.get(k);
  const start=d*86400000-KST,n=d-ANCHOR_DAY+370;if(n<1)throw Error('unsupported history date');
  const open=dayAnchor(b,d-1),close=dayAnchor(b,d),rng=random('intraday:'+b[1],n),group=random('intraday-group:'+b[0],n);
  const active=Array.from({length:DAY},(_,i)=>market.session(b[0],start+i*60000)),total=active.filter(Boolean).length;
  const v=clamp(market.profile(b).vol,.5,2.5),walk=new Float64Array(total+1);let count=0;
  for(let i=0;i<DAY;i++)if(active[i]){count++;walk[count]=walk[count-1]+(rng()-.5)*.0008*v+(group()-.5)*.00045}
- let price=open,volume=0,hi=open,lo=open;count=0;const rows=[];
- for(let i=0;i<DAY;i++){if(active[i]){count++;const f=count/total,bridge=walk[count]-f*walk[total];price=count===total?close:round(open*Math.exp(Math.log(close/open)*f+bridge));volume+=Math.floor(30+rng()*180*v);hi=Math.max(hi,price);lo=Math.min(lo,price)}rows.push(Object.freeze({at:start+i*60000,p:price,prev:open,volume,high:hi,low:lo,active:active[i]}))}
+ const activity=volumeFactor(b,d);let price=open,volume=0,hi=open,lo=open;count=0;const rows=[];
+ for(let i=0;i<DAY;i++){if(active[i]){count++;const f=count/total,bridge=walk[count]-f*walk[total];price=count===total?close:round(open*Math.exp(Math.log(close/open)*f+bridge));volume+=Math.floor((30+rng()*180*v)*activity);hi=Math.max(hi,price);lo=Math.min(lo,price)}rows.push(Object.freeze({at:start+i*60000,p:price,prev:open,volume,high:hi,low:lo,active:active[i]}))}
  const result=Object.freeze(rows);if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(k,result);return result;
  }
  function quote(b,now){validate(b);const slot=clock.slot(now),at=clock.at(slot),d=Math.floor((at+KST)/86400000),i=Math.floor((at-(d*86400000-KST))/60000);return getDay(b,d)[i]}
