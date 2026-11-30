@@ -1179,26 +1179,17 @@ let bootTimer=setTimeout(()=>{let e=document.getElementById('nineBootText');if(e
 try{await Promise.race([import('./firebase-client.js?v=phase05'),new Promise((_,reject)=>setTimeout(()=>reject(Error('auth startup timeout')),12000))])}catch(e){console.error('Firebase startup',e);window.NineAuthUser=null;window.NineMemberRecord=null;document.getElementById('nineIntro')?.remove();const host=document.getElementById('app');if(host){host.innerHTML='<section class="panel" style="margin:24px auto;max-width:480px;padding:24px"><h2>서버 연결을 확인해 주세요.</h2><p>인증 서버에 연결하지 못했습니다. 잠시 후 다시 접속해 주세요. 기존 계정과 투자 기록은 유지됩니다.</p><button type="button" class="buy" id="nineBootRetry">다시 연결하기</button></section>';document.getElementById('nineBootRetry').onclick=()=>location.reload()}document.getElementById('nineBoot')?.classList.add('nine-loaded');clearTimeout(bootTimer);throw e}
 clearTimeout(bootTimer);
 try{
- if(new URLSearchParams(location.search).get('market')==='deterministic'){
-  try{const {mountDeterministicPreview}=await import('./deterministic-market-preview.js?v=d09');await mountDeterministicPreview()}catch(e){const host=document.getElementById('app');if(host)host.textContent='공통 시장 검증 화면을 열 수 없어요. '+e.message;console.error(e)}
- }else{
- let common=new URLSearchParams(location.search).get('market')==='shared',activated=false;
  if(window.NineAuthUser){
-  try{activated=localStorage.getItem('nine-common-market-cutover')==='1'}catch{}
-  try{
-   await import('./shared-quotes.js?v=firebase-minute1');
-   const rollout=await Promise.race([window.NineSharedQuotes.rollout(),new Promise((_,reject)=>setTimeout(()=>reject(Error('market connection timeout')),5000))]);
-   if(rollout.active){activated=true;try{localStorage.setItem('nine-common-market-cutover','1')}catch{}}
-  }catch(e){console.warn('Common market rollout check',e.message)}
-  common=common||activated;
- }
- window.NineCommonMarketActivated=activated;
- if(window.NineAuthUser&&common){
+  window.NineCommonMarketActivated=true;
   document.body.classList.add('b02-common-mode');
-  await import('./main-common-market.js?v=phase03');
+  try{await import('./main-common-market.js?v=common-required1')}catch(e){
+   console.error('Common market startup failed',e);
+   const host=document.getElementById('app');
+   host.innerHTML='<section class="panel" style="padding:24px"><h2>공통 시장 연결 대기</h2><p>공통 시장에 연결하지 못했습니다. 개인별 시세는 생성하지 않습니다. 기존 투자 기록은 유지됩니다.</p><button type="button" id="nineMarketRetry">다시 연결하기</button></section>';
+   document.getElementById('nineMarketRetry').onclick=()=>location.reload();
+  }
  }else{
   for(const source of document.querySelectorAll('script[data-nine-start]')){const script=document.createElement('script');script.textContent=source.textContent;document.body.appendChild(script)}
- }
  }
 }finally{document.getElementById('nineIntro')?.remove();document.getElementById('nineBoot')?.classList.add('nine-loaded')}
 </script><style>
