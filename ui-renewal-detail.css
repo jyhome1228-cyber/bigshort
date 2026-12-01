@@ -36,3 +36,75 @@ body.detail-page main>aside{display:none!important}
 .detail-page .r09-workspace .trade-book{grid-column:1;grid-row:2}
 .detail-page .r09-workspace .detail-chart .quote-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+@media (max-width: 900px) {
+  body .r06-mobile-market .r06-mobile-indices {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0;
+  }
+  body .r06-mobile-indices button.r06-index {
+    display: grid;
+    grid-template-columns: clamp(52px, 18vw, 80px) minmax(0, 1fr) auto;
+    grid-template-areas: "chart name name" "chart value rate" "chart note note";
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 74px;
+    padding: 12px 4px;
+    background: var(--surface);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .r06-mobile-indices .r06-index-name { grid-area: name; }
+  .r06-mobile-indices .r06-index > b { grid-area: value; }
+  .r06-mobile-indices .r06-index-rate { grid-area: rate; text-align: right; }
+  .r06-mobile-indices .r06-index-note { grid-area: note; }
+  .r06-mobile-indices .r06-index-chart { grid-area: chart; }
+  .detail-page #detailTabs [data-detailtab] {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--muted);
+    background: transparent;
+  }
+  .detail-page #detailTabs [data-detailtab].selected {
+    border-bottom-color: currentColor;
+    color: var(--text);
+    font-weight: 650;
+  }
+  .detail-page #m07Holding .m07-holding-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .detail-page #m07Holding .m07-holding-grid > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 0;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .detail-page .mobile-trade-dock [data-mobiletrade="sell"],
+  .detail-page .mobile-trade-dock [data-mobiletrade="buy"] {
+    border: 0;
+    color: white;
+    min-height: 46px;
+    font-weight: 650;
+    border-radius: 12px;
+  }
+  .detail-page .mobile-trade-dock [data-mobiletrade="sell"] { background: var(--nine-sell, #4478dc); }
+  .detail-page .mobile-trade-dock [data-mobiletrade="buy"] { background: var(--nine-buy, #d44850); }
+  .detail-page #mobileOrder .order-step {
+    background: var(--surface-raised);
+    border-radius: 12px;
+    padding: 5px;
+  }
+  .detail-page #mobileOrder .order-step input {
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .detail-page #m17OrderBook .m09-level-price { font-size: 16px; font-weight: 650; }
+  .detail-page #m17OrderBook .m09-level-rate { font-size: 12px; }
+}
