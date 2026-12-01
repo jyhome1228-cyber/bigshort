@@ -398,3 +398,27 @@ body{font-size:calc(15px + var(--nine-mobile-type-step,0px))}main button,dialog 
 #mobileOrder.sheet-visible .r1407-order:has(#orderForm[hidden]) #orderLadder{display:none}
 #mobileOrder.sheet-visible #orderForm .order-kind,#mobileOrder.sheet-visible #orderForm .order-side{flex-wrap:wrap}
 }
+#nineDailyBriefing .brief-head {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  padding-block: 6px;
+  background: var(--surface);
+}
+#nineDailyBriefing .brief-time {
+  margin: 16px 0 2px;
+  color: var(--accent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#nineDailyBriefing .brief-event {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+#nineDailyBriefing .brief-event span > small { display: block; margin-top: 2px; }
+.ipo-payment-note { margin: 10px 0; padding: 10px 12px; background: var(--surface-raised); border-radius: 8px; font-size: 13px; line-height: 1.55; word-break: keep-all; }
