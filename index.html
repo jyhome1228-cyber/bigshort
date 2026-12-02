@@ -1154,11 +1154,11 @@ function m08BindTouch(c){
  let mode='',start=null,pinch=null,timer=0,multi=false;
  function stop(){clearTimeout(timer);timer=0}
  function cross(p){let f=chartView.frame;if(!f)return;chartView.hover={x:Math.max(f.L,Math.min(f.right-.01,p.x)),y:Math.max(f.top,Math.min(f.volBottom,p.y))};m08Draw()}
- function begin(p){stop();multi=true;mode='pinch';let f=chartView.frame;if(!f||!chartView.total)return;let frac=Math.max(0,Math.min(1,((p[0].x+p[1].x)/2-f.L)/(f.right-f.L)));pinch={distance:Math.max(1,dist(p[0],p[1])),count:chartView.count,anchor:chartView.total-chartView.offset-chartView.count+frac*chartView.count};chartView.hover=null}
+ function begin(p){stop();multi=true;mode='pinch';pinch=null;let f=chartView.frame;if(!f||!chartView.total||f.right<=f.L)return;let frac=Math.max(0,Math.min(1,((p[0].x+p[1].x)/2-f.L)/(f.right-f.L)));pinch={distance:Math.max(1,dist(p[0],p[1])),count:chartView.count,anchor:chartView.total-chartView.offset-chartView.count+frac*chartView.count};chartView.hover=null}
  c.addEventListener('touchstart',e=>{let p=points(e);if(p.length>=2){begin(p);return}if(p.length!==1)return;multi=false;start={...p[0],offset:chartView.offset};mode=m08Cross?'cross':'pending';if(mode==='cross'){cross(p[0]);return}stop();timer=setTimeout(()=>{if(mode==='pending'){mode='cross';cross(start)}},350)},{passive:true});
- c.addEventListener('touchmove',e=>{let p=points(e);if(p.length>=2){if(mode!=='pinch')begin(p);if(!pinch||!chartView.total)return;if(e.cancelable)e.preventDefault();let f=chartView.frame,frac=Math.max(0,Math.min(1,((p[0].x+p[1].x)/2-f.L)/(f.right-f.L))),n=Math.max(Math.min(8,chartView.total),Math.min(chartView.total,Math.round(pinch.count*pinch.distance/Math.max(1,dist(p[0],p[1])))));chartView.auto=false;chartView.count=n;chartView.offset=Math.max(0,Math.min(chartView.total-n,Math.round(chartView.total-pinch.anchor-(1-frac)*n)));m08Draw();return}if(p.length!==1||!start||multi)return;let dx=p[0].x-start.x,dy=p[0].y-start.y;if(mode==='pending'&&Math.hypot(dx,dy)>7){stop();mode=Math.abs(dx)>Math.abs(dy)?'pan':'scroll'}if(mode==='scroll')return;if(mode==='cross'){if(e.cancelable)e.preventDefault();cross(p[0])}else if(mode==='pan'){if(e.cancelable)e.preventDefault();chartView.hover=null;chartView.offset=Math.max(0,Math.min(chartView.total-chartView.count,start.offset+Math.round(dx/(chartView.frame?.dx||1))));m08Draw()}},{passive:false});
+ c.addEventListener('touchmove',e=>{let p=points(e);if(p.length>=2){if(mode!=='pinch')begin(p);if(!pinch||!chartView.total||!chartView.frame||chartView.frame.right<=chartView.frame.L)return;if(e.cancelable)e.preventDefault();let f=chartView.frame,frac=Math.max(0,Math.min(1,((p[0].x+p[1].x)/2-f.L)/(f.right-f.L))),n=Math.max(Math.min(8,chartView.total),Math.min(chartView.total,Math.round(pinch.count*pinch.distance/Math.max(1,dist(p[0],p[1])))));chartView.auto=false;chartView.count=n;chartView.offset=Math.max(0,Math.min(chartView.total-n,Math.round(chartView.total-pinch.anchor-(1-frac)*n)));m08Draw();return}if(p.length!==1||!start||multi)return;let dx=p[0].x-start.x,dy=p[0].y-start.y;if(mode==='pending'&&Math.hypot(dx,dy)>7){stop();mode=Math.abs(dx)>Math.abs(dy)?'pan':'scroll'}if(mode==='scroll')return;if(mode==='cross'){if(e.cancelable)e.preventDefault();cross(p[0])}else if(mode==='pan'){if(e.cancelable)e.preventDefault();chartView.auto=false;chartView.hover=null;chartView.offset=Math.max(0,Math.min(chartView.total-chartView.count,start.offset+Math.round(dx/(chartView.frame?.dx||1))));m08Draw()}},{passive:false});
  c.addEventListener('touchend',e=>{stop();if(e.touches.length)return;if(mode==='pending'&&start&&!multi)cross(start);mode='';start=null;pinch=null;multi=false},{passive:true});
- c.addEventListener('touchcancel',()=>{stop();mode='';start=null;pinch=null;multi=false},{passive:true});
+ c.addEventListener('touchcancel',()=>{stop();mode='';start=null;pinch=null;multi=false;chartView.hover=null;m08Draw()},{passive:true});
 }
 document.addEventListener('click',e=>{let b=e.target.closest('#m08Expand,#m08Close,#m08Crosshair');if(!b)return;if(b.id==='m08Expand')m08OpenFull();else if(b.id==='m08Close')m08CloseFull();else{m08Cross=!m08Cross;b.setAttribute('aria-pressed',String(m08Cross));if(!m08Cross)chartView.hover=null;m08Draw()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m08Full){e.preventDefault();m08CloseFull()}});
@@ -1597,4 +1597,38 @@ body #orderConfirmDialog[open],body #m10ReceiptDialog[open]{position:fixed;inset
 @media(max-width:360px){body.detail-page #mobileOrder.sheet-visible .r1407-order{padding-inline:10px}#orderLadder .e18-ladder-side button{padding-inline:5px}}
 @media(prefers-reduced-motion:no-preference){#app.nine-page-enter{animation:e18PageIn 160ms ease-out both}@keyframes e18PageIn{from{opacity:.94;transform:translateY(2px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){#app.nine-page-enter{animation:none!important}}
+</style><style id="e18-final-responsive">
+:root:not(.light){--muted:#b1b4be;--line:#41444e;--up:#ff8190;--down:#8bb5ff}
+:root.light{--muted:#596271;--line:#dce0e6}
+body:not(.auth-page):not(.welcome-mode) :is(#orderConfirmDialog,#m10ReceiptDialog,#mobileOrder.sheet-visible,#bookpanel,#r14ChartInfo){color:var(--text)}
+body:not(.auth-page) :is(#bookpanel,#r14ChartInfo,#orderLadder) small{color:var(--muted)}
+body.detail-page #chart{touch-action:pan-y;user-select:none;-webkit-user-select:none;max-width:100%;width:100%}
+body.detail-page.m08-full #chart{touch-action:none}
+body.detail-page #r14ChartRange{max-width:100%;box-sizing:border-box}
+body.detail-page #m08ChartSurface{min-width:0;max-width:100%;box-sizing:border-box}
+body.detail-page #m08ChartSurface .nine-chart-dates{min-width:0}
+@media(max-width:900px){
+ body.detail-page #chart{height:clamp(260px,42vh,380px)}
+ body.detail-page:not(.m08-full) #m08ChartSurface .nine-chart-dates button{min-height:44px;padding-inline:6px}
+ body.detail-page #r14ChartRange{min-height:32px}
+ body.detail-page #m08ChartSurface .m08-gesture-hint{display:flex;align-items:center;flex-wrap:wrap;gap:8px;line-height:1.5}
+ body.detail-page #m08Crosshair{min-height:44px}
+ body.detail-page #bookpanel :is(.m09-level-price,.m09-level-rate,.m09-size b){white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+ body.detail-page #bookpanel .m09-level{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr);gap:4px}
+ body.detail-page #bookpanel .m09-level-price{font-size:clamp(11px,3.5vw,15px)}
+ body.detail-page #bookpanel .m09-level-rate{font-size:clamp(10px,3vw,12px)}
+}
+@media(min-width:600px) and (max-width:900px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) main{width:100%;max-width:860px;margin-inline:auto;box-sizing:border-box}
+ body.detail-page #mobileOrder.sheet-visible{width:min(620px,100%);margin-inline:auto}
+ body.detail-page:not(.m08-full) #chart{height:380px}
+}
+@media(min-width:901px) and (max-width:1199px){
+ body.detail-page .r09-workspace .detail-main{grid-template-columns:minmax(0,1fr) minmax(280px,34%);gap:12px}
+ body.detail-page .r09-workspace .detail-chart{grid-column:1;grid-row:1}
+ body.detail-page .r09-workspace .trade-book{grid-column:1;grid-row:2}
+ body.detail-page .r09-workspace #mobileOrder{grid-column:2;grid-row:1 / span 2;min-width:0}
+ body.detail-page .r09-workspace :is(#detailTabs,#detailContent){grid-column:1/-1}
+}
+@media(max-width:360px){body.detail-page #bookpanel .m09-level{padding-inline:3px;gap:3px}body.detail-page #m08ChartSurface .nine-chart-dates button{font-size:11px;padding-inline:4px}}
 </style></body></html>
