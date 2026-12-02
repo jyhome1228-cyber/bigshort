@@ -9,3 +9,31 @@
 .r1409-ipo .ipo-apply,.m13-page [data-ipo-start]{min-height:40px;border-radius:8px}
 .r17-gift-label{color:var(--accent)!important}.r17-gift-note{padding:9px;background:var(--soft);color:var(--accent);border-radius:6px;font-size:12px;margin:8px 0}
 @media(max-width:900px){.r17-fin-nav button{flex:none;min-height:44px}.m13-page [data-ipo-start]{min-height:44px}}
+
+/* U16 — financial overview, ranking and achievement hierarchy. */
+.finance-page .finance-heading h2,.r18-rank .feed-heading h2{font-size:24px;font-weight:650;letter-spacing:-.03em}
+.finance-page .finance-overview{gap:10px}
+.finance-page .finance-overview strong,.finance-page .m14-balance>strong{font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:0}
+.finance-page .finance-product{padding:14px;gap:10px;text-align:left;background:var(--surface);min-width:0}
+.finance-page .finance-product:hover{background:var(--hover)}
+.finance-page .finance-product-info strong{font-size:15px;font-weight:600}
+.finance-page .finance-product-info small{font-size:12px;line-height:1.5;white-space:normal}
+.finance-page .finance-rate{flex:none;text-align:right}
+.finance-page .finance-rate small{display:block;font-size:11px;color:var(--muted)}
+.finance-page .finance-rate strong{font-size:20px}
+.r18-rank .rank-summary .panel{box-shadow:none;border-radius:10px}
+.r18-rank .rank-summary strong{font-size:clamp(17px,2vw,26px);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.r18-rank .rank-table td{padding:10px 8px;font-variant-numeric:tabular-nums}
+.r18-rank .rank-table .rank-me{background:var(--soft)}
+.r18-rank .rank-person{gap:10px}
+.r18-rank .rank-avatar{flex:none;width:34px;height:34px}
+.r18-rank .rank-name-line button{border:0;background:transparent;color:var(--accent);font-size:12px}
+.r18-rank .r18-rank-tools button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.c09-missions .c09-mission-summary strong{font-variant-numeric:tabular-nums;font-weight:650}
+.c09-missions .c09-mission{border:1px solid var(--line);border-radius:10px;box-shadow:none;min-width:0}
+.c09-missions .c09-mission.done .c09-medal{background:var(--soft);color:var(--accent)}
+.c09-missions progress{accent-color:var(--accent);max-width:100%}
+.c09-missions .u16-next{padding:14px;background:var(--surface-raised);border-radius:10px;margin:14px 0}
+.c09-missions .u16-next h3{margin:0 0 6px;font-size:15px}
+.c09-missions .u16-next p{margin:4px 0;font-size:13px}
+@media(max-width:900px){.finance-page .finance-heading h2,.r18-rank .feed-heading h2{font-size:22px}.finance-page .finance-rate strong{font-size:18px}.r18-rank .rank-table td{padding:10px 6px}.r18-rank .rank-avatar{width:28px;height:28px}}
