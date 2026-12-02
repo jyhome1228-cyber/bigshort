@@ -47,3 +47,12 @@ body:not(.auth-page) :is(.panel,.feed-article,.cal-event,.ipo-card){box-shadow:n
  body:not(.auth-page) :is(.m05-row-value b,.m06-price b,.account-quote strong,.personal-stock-value b){font-weight:550;letter-spacing:0}
 }
 @media(prefers-reduced-motion:reduce){:root{--nine-motion:0ms;--duration:0ms}}
+
+/* U01 — quiet financial UI, shared semantic contrast and readable figures */
+:root{--bg:#141518;--surface:#1b1c20;--surface-raised:#24262b;--input:#27292f;--hover:#2c2f35;--line:#303239;--text:#f2f3f5;--muted:#a5a8b0;--up:#ff7180;--down:#79aaff;--nine-motion:160ms;--nine-row-height:46px}
+:root.light{--bg:#f5f6f8;--surface:#fff;--surface-raised:#f2f4f6;--input:#f0f2f5;--hover:#e9edf2;--line:#e4e7eb;--text:#202632;--muted:#626b79;--up:#c92c43;--down:#245cc7}
+body:not(.auth-page):not(.welcome-mode) :is(button,input,select,textarea){font-variant-numeric:tabular-nums}
+body:not(.auth-page) :is(button,summary):focus-visible{outline-offset:3px}
+body:not(.auth-page) :is(td,th,.bookrow,.price,.personal-stock-value){font-variant-numeric:lining-nums tabular-nums}
+@media(min-width:901px){body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) .panel{border-color:var(--line);border-radius:10px}body:not(.auth-page) :is(.exchange-discover,.exchange-home) td{padding-block:10px}body:not(.auth-page) :is(.exchange-discover,.exchange-home) th{font-weight:500;color:var(--muted)}}
+@media(prefers-reduced-motion:reduce){:root{--nine-motion:0ms}}
