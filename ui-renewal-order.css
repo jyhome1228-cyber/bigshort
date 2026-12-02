@@ -21,3 +21,31 @@
 #m10ReceiptDialog .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #m10ReceiptDialog .confirm-actions button{margin:0;min-height:44px}
 @media(max-width:900px){.r12-order-row,.r12-sale-profit{font-size:13px}.r12-order-total strong{font-size:24px}}
+
+/* U11/U12 — calm order ticket, prominent totals and distinct confirmation/receipt states. */
+body.detail-page .r1407-order .order-mode button{min-height:38px;font-weight:500;color:var(--muted)}
+body.detail-page .r1407-order .order-mode button.selected{color:var(--text);font-weight:650}
+body.detail-page .r1407-order .order-side button{min-height:40px;border-radius:8px}
+body.detail-page .r1407-order .order-kind button{min-height:44px;border-radius:8px;line-height:1.4}
+body.detail-page .r1407-order .order-kind button small{display:block;font-size:11px;color:var(--muted)}
+body.detail-page .r1407-order .order-kind button.selected{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+body.detail-page .r1407-order .order-step input{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600}
+body.detail-page .r1407-order #trade{min-height:46px;border-radius:9px;font-weight:650;white-space:normal}
+body.detail-page .r1407-order #orderAvailable{font-size:12px;text-align:left;color:var(--muted)}
+.r12-order-total{padding:14px 12px}.r12-order-total strong{font-size:24px;font-variant-numeric:tabular-nums}
+#orderConfirmDialog .confirm-total{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:0;background:var(--surface-raised);padding:14px;border-radius:10px}
+#orderConfirmDialog .confirm-total strong{font-size:27px;line-height:1.3;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#orderConfirmDialog .confirm-rows>div{padding:9px 0;gap:12px}
+#orderConfirmDialog .confirm-rows b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#orderConfirmDialog .confirm-actions button,#m10ReceiptDialog .confirm-actions button{border-radius:9px;min-height:46px}
+#m10ReceiptDialog h2{font-size:22px;line-height:1.4;letter-spacing:-.025em}
+#m10ReceiptDialog .m10-receipt-rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+#m10ReceiptDialog .m10-receipt-rows>div>b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#m10ReceiptDialog .m10-receipt-rows>div:first-child{background:var(--surface-raised);border:0;padding:12px;border-radius:8px;margin-bottom:6px}
+#m10ReceiptDialog .m10-receipt-rows>div:first-child b{font-size:20px;font-weight:650}
+#m10ReceiptDialog .m10-receipt-icon:not(.pending){color:#18a078}
+#m10ReceiptDialog .m10-receipt-icon.pending{color:var(--accent)}
+#fillToasts .fill-toast{gap:10px;border-radius:12px}
+#fillToasts .fill-toast p{line-height:1.5;overflow-wrap:anywhere}
+#fillToasts .fill-toast strong{font-weight:650}
+@media(max-width:900px){body.detail-page .r1407-order .order-side button{min-height:44px}#orderConfirmDialog .confirm-total strong{font-size:25px}}
