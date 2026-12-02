@@ -16,3 +16,18 @@
 .detail-chart [data-chartma="60"].active{border-color:#9b77de}
 .detail-chart [data-chartma="120"].active{border-color:#bd768e}
 @media(max-width:900px){.r10-chart-legend{gap:6px;font-size:10px}.r10-chart-legend button{min-height:44px}.r10-chart-legend span{white-space:nowrap}}
+
+/* U10 — quiet chart controls and readable OHLC. */
+body.detail-page #m08ChartSurface .nine-chart-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-block:8px;border-bottom:1px solid var(--line)}
+body.detail-page #m08ChartSurface .nine-chart-dates{display:flex;flex:1 1 auto;gap:2px;flex-wrap:wrap}
+body.detail-page #m08ChartSurface .nine-chart-dates button{background:transparent;border:0;border-radius:6px;min-height:32px;padding:5px 8px;color:var(--muted);white-space:nowrap}
+body.detail-page #m08ChartSurface .nine-chart-dates button.active{background:var(--surface-raised);color:var(--text);font-weight:650}
+body.detail-page #m08ChartSurface .nine-chart-actions button{border:0;background:transparent;border-radius:6px}
+body.detail-page #m08ChartSurface .nine-chart-actions button.active{background:var(--surface-raised);color:var(--accent)}
+body.detail-page #r14ChartInfo{background:transparent;border:0;padding:8px 0}
+body.detail-page #r14ChartInfo .r10-ohlc-grid b{font-size:12px}
+body.detail-page #r14ChartInfo .r10-ohlc-grid small{color:var(--muted)}
+body.detail-page #chartnote{font-size:12px}
+body.detail-page #r14ChartRange:disabled{display:none}
+@media(min-width:901px){body.detail-page .r09-workspace .detail-chart #chart{height:clamp(340px,50vh,560px)}}
+@media(max-width:900px){body.detail-page #m08ChartSurface .quick-periods button{min-width:0;padding-inline:4px;font-size:12px}body.detail-page #m08ChartSurface .quick-periods{gap:2px}}
