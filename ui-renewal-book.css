@@ -32,3 +32,21 @@
 #bookpanel .m09-fill small,#bookpanel .m09-fill>div b{display:block}
 #bookpanel .m09-fill-head{color:var(--muted);font-size:11px}
 @media(max-width:900px){#bookpanel .m09-level{min-height:44px}#bookpanel .m09-tabs button{min-height:44px}}
+
+/* U11 — distinguish the two sides of the order book without obscuring price changes. */
+#bookpanel .m09-tabs{gap:8px}
+#bookpanel .m09-tabs button{min-height:38px;font-size:13px}
+#bookpanel .m09-level{min-height:36px;padding:5px 6px;gap:5px}
+#bookpanel .m09-level.ask{background:color-mix(in srgb,var(--down) 5%,var(--surface))}
+#bookpanel .m09-level.bid{background:color-mix(in srgb,var(--up) 5%,var(--surface))}
+#bookpanel .m09-level:hover{background:var(--hover)}
+#bookpanel .m09-level.chosen{background:var(--soft);outline:1px solid var(--accent)}
+#bookpanel .m09-level-price{font-size:13px;font-weight:650;white-space:nowrap}
+#bookpanel .m09-size b{font-weight:500;font-size:12px}
+#bookpanel .m09-current{padding:12px 8px;align-items:center;gap:8px;border-block:1px solid var(--line)}
+#bookpanel .m09-current strong{font-size:clamp(16px,1.4vw,20px);font-variant-numeric:tabular-nums}
+#bookpanel .m09-current>div:last-child{text-align:right}
+#bookpanel .m09-level:disabled{opacity:.6;cursor:not-allowed}
+#bookpanel .m09-depth-options button{border:0;background:var(--surface-raised);border-radius:6px}
+#bookpanel .m09-ratio{height:8px}
+@media(max-width:900px){#bookpanel .m09-level{min-height:44px}#bookpanel .m09-level-price{font-size:15px}#bookpanel .m09-tabs button{min-height:44px}}
