@@ -36,3 +36,30 @@
  body .r06-mobile-indices .r06-index-chart{height:34px}
 }
 @media(min-width:600px) and (max-width:900px){body .r06-mobile-indices,body .m05-index-list{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* U05 — market dashboard: compact index strip, readable market context. */
+@media(min-width:901px){
+ body .r05-exchange .exchange-market .exchange-indices,body .exchange-market .exchange-indices{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:0;margin-block:12px}
+ body .r05-exchange .exchange-market .exchange-indices>.r06-index,body .exchange-market .exchange-indices>.r06-index{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0;padding:8px 10px;gap:5px;text-align:left}
+ body .exchange-market .exchange-indices>.r06-index:last-child{border-right:0}
+ body .exchange-market .exchange-indices>.r06-index:hover{background:var(--hover);border-radius:6px}
+ body .exchange-market .r06-index .r06-index-name{font-size:12px;color:var(--muted)}
+ body .exchange-market .r06-index>b{font-size:clamp(13px,1.05vw,18px);font-weight:600;letter-spacing:0}
+ body .exchange-market .r06-index-chart{height:48px;overflow:hidden}
+ body .exchange-market .r06-index-rate{font-size:12px;font-weight:500}
+ body .exchange-market .r06-index-note{font-size:11px;line-height:1.45}
+ body .r05-exchange .exchange-market-head{gap:8px;align-items:center}
+ body .r05-exchange .exchange-market-head>span{font-size:16px;font-weight:650}
+ body .r05-exchange .exchange-market-head>small{font-size:12px;color:var(--muted)}
+ body .r05-exchange .c11-market-brief{background:var(--surface-raised);border:0;border-radius:8px;padding:12px 14px;margin-top:10px}
+}
+@media(min-width:901px) and (max-width:1250px){
+ body .r05-exchange .exchange-market .exchange-indices,body .exchange-market .exchange-indices{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:10px}
+ body .exchange-market .exchange-indices>.r06-index:nth-child(3n){border-right:0}
+ body .exchange-market .r06-index>b{font-size:16px}
+}
+@media(max-width:900px){
+ body .r06-mobile-indices .r06-index{background:var(--surface);border-color:var(--line);border-radius:10px;padding:12px;gap:5px}
+ body .r06-mobile-indices .r06-index .r06-index-name{font-size:13px;color:var(--muted)}
+ body .r06-mobile-indices .r06-index-rate{font-size:12px}
+}
