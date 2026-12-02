@@ -40,3 +40,21 @@
 }
 @media(min-width:901px) and (max-width:1100px){:root{--nine-sidebar-width:220px;--nine-shell-gutter:12px}}
 @media(min-width:1920px){:root{--nine-sidebar-width:300px;--nine-shell-gutter:20px}}
+
+/* U02 — compact desktop navigation; preserve all existing routes and controls. */
+@media(min-width:901px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{background:var(--bg);gap:4px 8px;min-height:52px;border-bottom:1px solid var(--line)}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark):not(#nineSettings):not(#nineMyPage){background:transparent;box-shadow:none;border-radius:0;font-weight:500;letter-spacing:-.02em}
+ body:not(.auth-page) header>button[data-page].navactive:not(.nine-wordmark){font-weight:650;color:var(--text)}
+ body:not(.auth-page) header>#search{background:var(--input);border:1px solid transparent;border-radius:8px;cursor:text}
+ body:not(.auth-page) header>#search:focus{border-color:var(--accent)}
+ body:not(.auth-page) header>:is(#guideHeader,#alertsButton,#nineSettings,#nineMyPage){border-radius:8px;box-shadow:none}
+}
+@media(min-width:1600px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{gap:4px;padding-inline:20px}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark):not(#nineSettings):not(#nineMyPage){min-height:52px;padding-inline:9px}
+}
+@media(min-width:901px) and (max-width:1599px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{grid-template-rows:46px 36px;gap:0 4px;padding-inline:12px}
+ body:not(.auth-page) header>button[data-page]:not(.nine-wordmark):not(#nineSettings):not(#nineMyPage){min-height:36px;font-size:13px}
+}
