@@ -39,3 +39,31 @@
 .r05-exchange .exchange-indices{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
 .r05-schedule #r05Schedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 }
+
+/* U06 — compact market ranking, with shared alignment and existing actions preserved. */
+@media(min-width:901px){
+ body .r05-exchange .exchange-discover .exchange-row,
+ body .r05-exchange .exchange-discover .exchange-tablehead{grid-template-columns:28px minmax(124px,1.65fr) minmax(86px,1fr) minmax(65px,.75fr) minmax(68px,.8fr) minmax(80px,.95fr) 32px;gap:8px;min-width:531px;box-sizing:border-box}
+ body .r05-exchange .exchange-discover .r07-table-scroll{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+ body .r05-exchange .exchange-discover .exchange-row{min-height:48px;padding:7px 8px;background:transparent;font-size:13px;font-variant-numeric:tabular-nums}
+ body .r05-exchange .exchange-discover .exchange-row:hover{background:var(--hover)}
+ body .r05-exchange .exchange-discover .exchange-row.r08-selected{background:var(--surface-raised);box-shadow:inset 2px 0 var(--accent)}
+ body .r05-exchange .exchange-discover .exchange-tablehead{padding:9px 8px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px}
+ body .r05-exchange .exchange-discover .exchange-tablehead button{background:none;border:0;box-shadow:none;color:inherit;font-size:inherit;padding:3px 0}
+ body .r05-exchange .exchange-discover .exchange-name{gap:8px}
+ body .r05-exchange .exchange-discover .exchange-name .brandicon{width:28px;height:28px;flex-basis:28px}
+ body .r05-exchange .exchange-discover .exchange-name b{font-weight:550;line-height:1.35}
+ body .r05-exchange .exchange-discover .exchange-name small{font-size:11px;line-height:1.35}
+ body .r05-exchange .exchange-discover .exchange-price{font-weight:550;letter-spacing:0;white-space:nowrap}
+ body .r05-exchange .exchange-discover .exchange-row :is(.up,.down){font-weight:550;white-space:nowrap}
+ body .r05-exchange .exchange-discover .exchange-row .watch-toggle{width:30px;min-width:30px;min-height:32px;padding:0}
+ body .r05-exchange .exchange-discover .exchange-filters button{border:0;box-shadow:none;border-radius:7px;font-size:12px;padding:7px 10px}
+ body .r05-exchange .exchange-discover .exchange-rank-tabs button{font-size:13px;min-height:38px;white-space:nowrap}
+ body .r05-exchange .exchange-discover .exchange-filters button.selected{background:var(--soft);color:var(--accent);font-weight:600}
+ body .r05-exchange .exchange-discover .exchange-rank-tabs button.selected{font-weight:650}
+}
+@media(min-width:901px) and (max-width:1250px){
+ body .r05-exchange .exchange-discover .exchange-row,
+ body .r05-exchange .exchange-discover .exchange-tablehead{grid-template-columns:24px minmax(110px,1.5fr) minmax(78px,1fr) minmax(62px,.8fr) minmax(72px,1fr) 30px;min-width:416px;gap:6px}
+ body .r05-exchange .exchange-discover :is(.exchange-row,.exchange-tablehead)>.exchange-volume{display:none}
+}
