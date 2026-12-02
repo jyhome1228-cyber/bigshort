@@ -13,8 +13,29 @@ function quotes(a){
  const asks=Array.from({length:10},(_,i)=>({p:price(mid+half+i),q:quantity(i,-1)})),bids=Array.from({length:10},(_,i)=>({p:price(mid-half-i),q:quantity(i,1)})).filter(v=>v.p>0);
  const q={get ask(){return asks.find(v=>v.q>0)?.p??asks[0].p},get bid(){return bids.find(v=>v.q>0)?.p??bids[0]?.p??Math.max(t,a.p)},asks,bids};depths.set(a,{key,q});return q
 }
-function plan(a,side,qty,limit=side==='buy'?Infinity:0){if(!a||!['buy','sell'].includes(side)||!Number.isSafeInteger(qty)||qty<=0)return {legs:[],filled:0,left:0,gross:0,average:0};let left=qty,legs=[];for(const v of (side==='buy'?quotes(a).asks:quotes(a).bids)){if(side==='buy'?v.p>limit:v.p<limit)break;let n=Math.min(left,v.q);if(n>0){legs.push({level:v,p:v.p,qty:n});left-=n}if(!left)break}let filled=qty-left,gross=legs.reduce((n,v)=>n+v.p*v.qty,0);return {legs,filled,left,gross,average:filled?gross/filled:0}}
-function consume(p){for(const v of p.legs)v.level.q-=v.qty}
+// Market orders can access simulated reserve liquidity beyond the displayed ladder.
+// Limit orders continue to consume only displayed eligible levels.
+function plan(a,side,qty,limit){
+ const empty={legs:[],filled:0,left:0,gross:0,average:0};
+ if(!a||!Number.isFinite(a.p)||a.p<=0||!['buy','sell'].includes(side)||!Number.isSafeInteger(qty)||qty<=0)return empty;
+ const marketOrder=limit===undefined,edge=marketOrder?(side==='buy'?Infinity:0):limit,book=quotes(a),levels=side==='buy'?book.asks:book.bids;
+ let left=qty,legs=[];
+ for(const v of levels){if(side==='buy'?v.p>edge:v.p<edge)break;const n=Math.min(left,Math.max(0,v.q));if(n>0){legs.push({level:v,p:v.p,qty:n});left-=n}if(!left)break}
+ if(marketOrder&&left>0){
+  const fallback=side==='buy'?book.ask:book.bid,p=levels.length?levels[levels.length-1].p:fallback;
+  if(Number.isFinite(p)&&p>0){legs.push({level:null,p,qty:left,reserve:true});left=0}
+ }
+ const filled=qty-left,gross=legs.reduce((n,v)=>n+v.p*v.qty,0);return {legs,filled,left,gross,average:filled?gross/filled:0};
+}
+function maxMarketBuy(a,cash){
+ if(!a||!Number.isFinite(cash)||cash<=0||!Number.isFinite(a.p)||a.p<=0)return 0;
+ const book=quotes(a),minPrice=book.asks[0]?.p;
+ if(!Number.isFinite(minPrice)||minPrice<=0)return 0;
+ let lo=0,hi=Math.min(1e12,Math.floor(Math.min(cash,1e15)/minPrice));
+ while(lo<hi){const n=lo+Math.ceil((hi-lo)/2),p=plan(a,'buy',n);if(p.filled===n&&p.gross<=1e15&&p.gross+root.NineTrade.fee(p.gross)<=cash)lo=n;else hi=n-1}
+ return lo;
+}
+function consume(p){for(const v of p.legs)if(v.level)v.level.q-=v.qty}
 function init(s){s.orders??=[];s.fills??=[];s.orderSeq??=0}
 function reserved(s,id){return (s.orders||[]).filter(o=>o.id===id&&o.side==='sell').reduce((n,o)=>n+o.qty,0)}
 function available(s,id){return s.positions.filter(p=>p.id===id&&p.kind==='spot').reduce((n,p)=>n+p.qty,0)-reserved(s,id)}
@@ -31,10 +52,10 @@ let n=p.filled,gross=p.gross,fee=root.NineTrade.fee(gross);
 if(o.side==='buy'){let oldReserve=o.reservedFee||0,newReserve=o.reservedFee===undefined?0:Math.min(oldReserve,root.NineTrade.fee(p.left*o.limit)),charged=o.reservedFee===undefined?0:Math.min(fee,oldReserve-newReserve+Math.max(0,n*o.limit-gross));s.cash+=n*o.limit-gross+oldReserve-newReserve-charged;o.reservedFee=newReserve;s.positions.push({id:o.id,kind:'spot',qty:n,entry:(gross+charged)/n})}
 else{let ps=s.positions.filter(v=>v.id===o.id&&v.kind==='spot');if(ps.reduce((n,v)=>n+v.qty,0)<o.qty){if(cancel(s,o.n))count++;continue}let left=n,profit=0;for(let v of ps){let k=Math.min(left,v.qty);profit+=k*(p.average-v.entry);v.qty-=k;left-=k;if(!left)break}realized=profit-fee;root.NineStats?.record(s,now,o.id,'지정가 매도',profit-fee,gross);s.positions=s.positions.filter(v=>v.kind!=='spot'||v.qty>0);s.cash+=gross-fee}
 consume(p);o.filled=(o.filled||0)+n;o.qty=p.left;if(!o.qty)s.orders=s.orders.filter(v=>v.n!==o.n);for(const v of p.legs)record(s,o.id,o.side,v.qty,v.p,now,o.n);if(realized!==null)s.fills[0].settlement={profit:realized,net:gross-fee};count++}return count}
-function market(s,id,side,qty,now){let realized=null;if(!Number.isSafeInteger(qty)||qty<=0||!['buy','sell'].includes(side))return {ok:false};let a=s.assets[id];if(!a||a.dead||a.unlisted)return {ok:false};let p=plan(a,side,qty);if(!p.filled)return {ok:false};let fee=root.NineTrade.fee(p.gross);
+function market(s,id,side,qty,now){let realized=null;if(!Number.isSafeInteger(qty)||qty<=0||!['buy','sell'].includes(side))return {ok:false};let a=s.assets[id];if(!a||a.dead||a.unlisted)return {ok:false};let p=plan(a,side,qty);if(p.filled!==qty||!Number.isFinite(p.gross)||p.gross>1e15)return {ok:false};let fee=root.NineTrade.fee(p.gross);
 if(side==='buy'){if(p.gross+fee>s.cash)return {ok:false};s.cash-=p.gross+fee;s.positions.push({id,kind:'spot',qty:p.filled,entry:(p.gross+fee)/p.filled})}else{if(available(s,id)<qty)return {ok:false};let left=p.filled,profit=0;for(const v of s.positions.filter(v=>v.id===id&&v.kind==='spot')){let k=Math.min(left,v.qty);profit+=k*(p.average-v.entry);v.qty-=k;left-=k;if(!left)break}s.positions=s.positions.filter(v=>v.kind!=='spot'||v.qty>0);s.cash+=p.gross-fee;realized=profit-fee;root.NineStats?.record(s,now,id,'시장가 매도',profit-fee,p.gross)}
 consume(p);for(const v of p.legs)record(s,id,side,v.qty,v.p,now);if(realized!==null)s.fills[0].settlement={profit:realized,net:p.gross-fee};return {ok:true,realized,filled:p.filled,left:p.left,gross:p.gross,fee}}
 function capture(s,id,now){let a=s.assets[id];a.bars??=[];let t=Math.floor(now/60000)*60000,v=Math.max(0,a.volume>= (a.lastVol??a.volume)?a.volume-(a.lastVol??a.volume):a.volume);a.lastVol=a.volume;let last=a.bars[a.bars.length-1];if(last&&last.t===t){last.h=Math.max(last.h,a.p);last.l=Math.min(last.l,a.p);last.c=a.p;last.v+=v}else{a.bars.push({t,o:a.p,h:a.p,l:a.p,c:a.p,v});a.bars=a.bars.slice(-1440)}}
 function aggregate(bars,minutes){let out=[];for(let b of bars){let t=Math.floor((b.t+32400000)/(minutes*60000))*minutes*60000-32400000,last=out[out.length-1];if(last&&last.t===t){last.h=Math.max(last.h,b.h);last.l=Math.min(last.l,b.l);last.c=b.c;last.v+=b.v}else out.push({...b,t})}return out}
-root.NineBook={quotes,tickSize,plan,market,init,reserved,available,submit,cancel,amend,record,process,capture,aggregate};
+root.NineBook={quotes,tickSize,plan,maxMarketBuy,market,init,reserved,available,submit,cancel,amend,record,process,capture,aggregate};
 })(typeof window==='undefined'?globalThis:window);
