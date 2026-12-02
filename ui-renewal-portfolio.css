@@ -20,3 +20,27 @@
 @media(max-width:1350px){.r14-overview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.r14-allocation-grid{grid-template-columns:100px minmax(0,1fr);gap:8px}.r14-allocation-list>div{font-size:11px;gap:3px}.r14-holding-sort select{min-height:44px}.r14-ring b{font-size:11px}}
 @media(max-width:360px){.r14-allocation-grid{grid-template-columns:1fr}.r14-ring{width:120px;margin:auto}}
+
+/* U15 — asset-first portfolio, compact holdings and clear numeric hierarchy. */
+.portfolio-mode .portfolio-heading h2,.m12-account .m12-title h2{font-size:24px;font-weight:650;letter-spacing:-.035em}
+.portfolio-mode .account-summary .account-hero{padding:8px 0 16px;border-bottom:1px solid var(--line)}
+.portfolio-mode .account-summary .account-hero .price,.m12-account #m12Net{font-size:clamp(28px,3vw,38px);font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.portfolio-mode .account-summary .account-kpis>*,.m12-account .m12-kpis>div{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.portfolio-mode .account-summary .account-kpis strong,.m12-account .m12-kpis b{font-variant-numeric:tabular-nums;font-weight:600;overflow-wrap:anywhere}
+.portfolio-mode .account-summary .account-extra-assets strong{font-variant-numeric:tabular-nums}
+.portfolio-mode .account-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:12px;padding-block:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.portfolio-mode .account-tabs button{flex:none;white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;color:var(--muted);font-weight:500}
+.portfolio-mode .account-tabs button.selected{color:var(--text);border-bottom-color:var(--accent);font-weight:650}
+.portfolio-mode .phase3-holdings .account-stock{min-width:0;gap:10px}
+.portfolio-mode .phase3-holdings .account-stock .brandicon{width:34px;height:34px;flex-basis:34px}
+.portfolio-mode .phase3-holdings .account-stock .m20-holding-identity{min-width:0;flex:1}
+.portfolio-mode .phase3-holdings .account-stock .m20-holding-identity strong{font-weight:600;overflow-wrap:anywhere}
+.portfolio-mode .phase3-holdings .account-quote{flex:none;text-align:right;max-width:48%}
+.portfolio-mode .phase3-holdings .account-quote strong,.portfolio-mode .phase3-holdings .account-quote small{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.portfolio-mode .phase3-holdings .account-holding{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+.portfolio-mode .phase3-holdings .account-holding .tabs button{background:var(--surface-raised);border:0;border-radius:6px}
+.portfolio-mode .r14-holding-sort label{display:flex;align-items:center;gap:8px;margin:0}
+.portfolio-mode .portfolio-period button{white-space:nowrap}
+.portfolio-mode .portfolio-performance{font-variant-numeric:tabular-nums;font-weight:650}
+@media(min-width:901px){.portfolio-mode .phase3-holding-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}.portfolio-mode .account-summary .account-kpis{gap:12px}}
+@media(max-width:900px){.m12-account .m12-title h2{font-size:22px}.m12-account #m12Net{font-size:30px}.m12-account .account-tabs{gap:4px}}
