@@ -187,3 +187,29 @@ body.my-mode .m18-menu>button:hover{background:var(--input)}
 
 /* u19-interaction */
 body:not(.auth-page) button:not(:disabled){transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease}body:not(.auth-page) button:active:not(:disabled){filter:brightness(.94)}body:not(.auth-page) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#toast{max-width:min(420px,calc(100vw - 32px));line-height:1.55;overflow-wrap:anywhere}#app.nine-page-enter{animation:u19Enter 150ms ease-out both}@keyframes u19Enter{from{opacity:.88;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#app.nine-page-enter,#toast.nine-toast-enter,.fill-toast{animation:none!important}body:not(.auth-page) button{transition:none!important}html{scroll-behavior:auto!important}}
+
+/* E18-01–03: numeric hierarchy and compact responsive spacing. */
+body:not(.auth-page):not(.welcome-mode) :is(.m05-net,.mobile-equity,.account-hero .price,.m14-balance>strong,#m12Net,.m18-net strong,.account-quote strong,.account-quote small,.personal-stock-value b,.personal-stock-value small,.exchange-price,[data-exrowchange],.m05-row-value b,.m06-quote b,.m06-quote small,.m03-search-quote b,.finance-ledger-amount,.bookrow b,.order-total b){
+ font-family:var(--font-number,var(--font-ui));font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+body:not(.auth-page):not(.welcome-mode) :is(.m05-net,.mobile-equity,.account-hero .price,.m14-balance>strong,#m12Net,.m18-net strong){font-weight:650;line-height:1.25;font-size:clamp(24px,3vw,32px)}
+body:not(.auth-page):not(.welcome-mode) :is(.finance-heading,.feed-heading,.portfolio-heading,.exchange-discover-head,.m18-heading) h2{font-size:clamp(20px,2vw,24px);line-height:1.35;letter-spacing:-.025em;margin-block:0 4px}
+body:not(.auth-page):not(.welcome-mode) :is(.finance-heading,.feed-heading,.portfolio-heading,.m18-heading) p{font-size:13px;line-height:1.55;margin-block:4px 0}
+@media(max-width:900px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) #app{min-width:0}
+ body:not(.auth-page):not(.welcome-mode) :is(.m05-net,.mobile-equity,.account-hero .price,.m14-balance>strong,#m12Net,.m18-net strong){font-size:clamp(19px,5.8vw,30px);max-width:100%;overflow-x:auto;scrollbar-width:thin}
+ body .m12-account .account-quote{max-width:none;flex:0 0 auto;text-align:right}
+ body .m12-account .account-quote :is(strong,small){white-space:nowrap;overflow-wrap:normal;font-size:clamp(11px,3.4vw,15px)}
+ body :is(.m05-row-value,.m06-quote,.m03-search-quote){max-width:none;flex:0 0 auto}
+ body :is(.m05-row-value,.m06-quote,.m03-search-quote) :is(b,small){font-size:clamp(11px,3.35vw,15px)}
+ body :is(.m05-row-name,.m06-name,.m03-search-name){min-width:0;flex:1 1 auto}
+ body :is(.m05-row-name,.m06-name,.m03-search-name) b{word-break:keep-all;overflow-wrap:anywhere}
+ body :is(.m05-home,.m06-market,.m12-account,.m18-page)>.panel{margin-block:0 12px;padding:clamp(12px,3.5vw,18px)}
+ body :is(.m05-home,.m06-market,.m12-account,.m18-page) :is(h2,h3){margin-top:0;line-height:1.4}
+ body :is(.m05-home,.m06-market) .panel>h2{font-size:18px;margin-bottom:10px}
+ body :is(.m05-row,.m06-row){min-height:56px}
+}
+@media(max-width:360px){
+ body :is(.m05-home,.m06-market,.m12-account,.m18-page)>.panel{padding:10px;margin-bottom:10px}
+ body :is(.m05-row-value,.m06-quote,.m03-search-quote) :is(b,small){font-size:11px}
+}
