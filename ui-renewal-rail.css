@@ -37,3 +37,36 @@
  #r04RailOrders .r04-order-links button{flex:1;font-size:11px;padding:6px 3px}
 }
 @media(max-width:900px){#r04RailBalance,#r04RailTabs,#r04RailOrders{display:none!important}}
+
+/* U04 — readable account/watch rail, with existing tab and order behavior retained. */
+@media(min-width:901px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page):not(.detail-page) main>aside{scrollbar-gutter:stable;overscroll-behavior:contain;top:calc(var(--header-height,56px) + 16px);max-height:calc(100dvh - var(--header-height,56px) - 32px)!important}
+ #personalStocks{border-radius:10px;border-color:var(--line);background:var(--surface)}
+ #personalStocks .panel.nine-personal-card{padding:12px 14px}
+ #personalStocks .nine-personal-head{margin-bottom:10px}
+ #personalStocks .nine-personal-head h2{font-size:14px;letter-spacing:-.02em}
+ #personalStocks .nine-personal-head button{min-height:30px;color:var(--muted)}
+ #personalStocks .personal-stock-row{min-height:48px;gap:6px;padding:6px 2px;border-bottom:1px solid var(--line)}
+ #personalStocks .personal-stock-row:last-child{border-bottom:0}
+ #personalStocks .personal-stock-row:hover{background:var(--hover);border-radius:6px}
+ #personalStocks .personal-stock-row .brandicon{width:29px;height:29px;flex-basis:29px}
+ #personalStocks .nine-stock-name b{font-size:13px;font-weight:550}
+ #personalStocks .personal-stock-value b{font-size:13px;font-weight:550;letter-spacing:0}
+ #personalStocks .personal-stock-value small{font-size:12px}
+ #personalStocks .watch-toggle{min-height:32px;width:30px;min-width:30px}
+ #r04RailBalance{padding:16px 14px}
+ #r04RailBalance strong{font-size:23px;line-height:1.35}
+ #r04RailBalance .r04-balance-grid{gap:6px}
+ #r04RailBalance .r04-balance-grid div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:transparent;padding:3px 0}
+ #r04RailBalance .r04-balance-grid b{text-align:right}
+ #r04RailTabs button{min-height:40px;font-size:13px}
+ #r04RailTabs button:hover{background:var(--hover)}
+ #r04RailOrders{padding:12px 14px}
+}
+@media(min-width:901px) and (max-width:1100px){
+ #personalStocks .panel.nine-personal-card,#r04RailBalance,#r04RailOrders{padding-inline:9px}
+ #personalStocks .personal-stock-row .brandicon{width:24px;height:24px;flex-basis:24px}
+ #personalStocks .nine-stock-name b,#personalStocks .personal-stock-value b{font-size:12px}
+ #personalStocks .watch-toggle{width:24px;min-width:24px}
+ #r04RailBalance strong{font-size:20px}
+}
