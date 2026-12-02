@@ -108,3 +108,31 @@ body.detail-page main>aside{display:none!important}
   .detail-page #m17OrderBook .m09-level-price { font-size: 16px; font-weight: 650; }
   .detail-page #m17OrderBook .m09-level-rate { font-size: 12px; }
 }
+
+/* U09 — quote-first detail, wider chart and calmer information hierarchy. */
+body.detail-page .r09-workspace .detail-chart .detail-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+body.detail-page .r09-workspace .detail-topline #detailSession{font-size:12px;color:var(--muted)}
+body.detail-page .r09-workspace .detail-identity h2{font-weight:650;letter-spacing:-.025em;line-height:1.35}
+body.detail-page .r09-workspace .detail-identity small{display:block;font-size:12px;color:var(--muted);line-height:1.5}
+body.detail-page .r09-workspace .c01-quote-row{gap:8px;align-items:flex-end}
+body.detail-page .r09-workspace .detail-change{font-variant-numeric:tabular-nums;font-weight:550}
+body.detail-page .r09-workspace .detail-change small{font-size:11px;font-weight:400;color:var(--muted)}
+body.detail-page .r09-workspace .m07-stock-actions button{background:transparent;border:1px solid var(--line);border-radius:8px;box-shadow:none}
+body.detail-page .r09-workspace .m07-stock-actions button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+body.detail-page .r09-workspace .detail-tabbar{display:flex;gap:12px;overflow-x:auto;white-space:nowrap;padding-block:0}
+body.detail-page .r09-workspace .detail-tabbar button{flex:none;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;color:var(--muted)}
+body.detail-page .r09-workspace .detail-tabbar button.selected{color:var(--text);border-bottom-color:var(--accent);font-weight:650}
+@media(min-width:1200px){
+ body.detail-page .r09-workspace .detail-main{grid-template-columns:minmax(0,1fr) minmax(190px,20%) minmax(250px,22%);gap:12px}
+ body.detail-page .r09-workspace .detail-chart{padding:18px}
+}
+@media(min-width:901px){
+ body.detail-page .r09-workspace .detail-chart .quote-facts{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+ body.detail-page .r09-workspace .quote-facts>div{background:transparent;padding:6px;min-width:0}
+ body.detail-page .r09-workspace .quote-facts strong{font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+}
+@media(max-width:900px){
+ body.detail-page .r09-workspace .detail-identity h2{font-size:20px}
+ body.detail-page .r09-workspace .detail-topline{margin-bottom:10px}
+ body.detail-page .r09-workspace .m07-stock-actions button{min-height:36px}
+}
