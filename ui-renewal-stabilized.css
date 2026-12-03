@@ -204,13 +204,13 @@ body:not(.auth-page):not(.welcome-mode) :is(.finance-heading,.feed-heading,.port
  body :is(.m05-row-value,.m06-quote,.m03-search-quote) :is(b,small){font-size:clamp(11px,3.35vw,15px)}
  body :is(.m05-row-name,.m06-name,.m03-search-name){min-width:0;flex:1 1 auto}
  body :is(.m05-row-name,.m06-name,.m03-search-name) b{word-break:keep-all;overflow-wrap:anywhere}
- body :is(.m05-home,.m06-market,.m12-account,.m18-page)>.panel{margin-block:0 12px;padding:clamp(12px,3.5vw,18px)}
+ body .m12-account>.panel{margin-block:0 12px;padding:clamp(12px,3.5vw,18px)}
  body :is(.m05-home,.m06-market,.m12-account,.m18-page) :is(h2,h3){margin-top:0;line-height:1.4}
  body :is(.m05-home,.m06-market) .panel>h2{font-size:18px;margin-bottom:10px}
  body :is(.m05-row,.m06-row){min-height:56px}
 }
 @media(max-width:360px){
- body :is(.m05-home,.m06-market,.m12-account,.m18-page)>.panel{padding:10px;margin-bottom:10px}
+ body .m12-account>.panel{padding:10px;margin-bottom:10px}
  body :is(.m05-row-value,.m06-quote,.m03-search-quote) :is(b,small){font-size:11px}
 }
 
@@ -252,4 +252,14 @@ html{scroll-padding-top:calc(var(--header-height,64px) + 12px)}
  body .m05-home .m05-index-list button{min-height:0;height:auto}
  body .m06-market .m06-empty{padding-block:16px}
  body.detail-page #nineFooter{display:none!important}
+}
+
+/* Q25 — grid gap owns spacing; card padding stays local to each surface. */
+@media(max-width:900px){
+ body.my-mode .m18-page>.panel{margin-block:0;padding:var(--m02-card-pad,16px)}
+ body .m05-home>.panel{margin-block:0!important;padding-inline:0!important}
+ body .m06-market>.panel{padding:var(--m02-card-pad,16px)}
+ body .m05-home .m05-head>h2{margin-block:0}
+ body .m05-home .m24-brief>h3{margin-block:0 7px}
+ body .m05-home .m24-brief>p:last-child{margin-bottom:0}
 }
