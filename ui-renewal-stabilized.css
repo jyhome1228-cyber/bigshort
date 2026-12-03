@@ -236,3 +236,20 @@ html{scroll-padding-top:calc(var(--header-height,64px) + 12px)}
  body.sheet-open .mobile-nav{visibility:hidden;pointer-events:none}
  body:is(.auth-page,.welcome-mode,.bankrupt-page) .mobile-nav{display:none}
 }
+
+/* Q24 — mobile spacing: one owner for section separation, natural content height. */
+@media(max-width:900px){
+ body .m05-home{align-content:start;grid-auto-rows:auto}
+ body :is(.m05-home,.m06-market)>.panel{margin-block:0!important;min-height:0;align-self:start}
+ body .m05-home>.panel{padding-block:12px!important}
+ body .m05-home .m24-brief{margin-top:10px;padding-block:12px 0}
+ body .m05-home .m24-brief p{margin-block:8px}
+ body .m05-home .m24-brief button{padding-block:10px}
+ body .m05-home .m05-head{margin-bottom:8px}
+ body .m05-home .m05-asset .m05-head{margin-bottom:2px}
+ body .m05-home .m05-kpis{margin-top:12px;padding-top:12px}
+ body .m05-home .m24-rank-tabs{margin-block:8px}
+ body .m05-home .m05-index-list button{min-height:0;height:auto}
+ body .m06-market .m06-empty{padding-block:16px}
+ body.detail-page #nineFooter{display:none!important}
+}
