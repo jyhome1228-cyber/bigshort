@@ -282,3 +282,31 @@ html{scroll-padding-top:calc(var(--header-height,64px) + 12px)}
  body .m13-page .m13-actions button{min-height:var(--q26-primary);border-radius:var(--q26-radius)}
  body.my-mode .m18-menu>button{min-height:var(--q26-primary)}
 }
+
+/* Q27 — compact mobile information density, preserve 44px interactive targets. */
+@media(max-width:900px){
+ body .m05-home .m05-row>button:first-child{min-height:56px;padding-block:6px}
+ body.m06-market-mode .m06-row-main{min-height:58px;padding-block:6px}
+ body .m05-home .m05-news-row{min-height:54px;padding-block:8px}
+ body .m05-home .m05-ipo-row{min-height:58px;padding-block:7px}
+ body .m05-home .m05-row-name :is(b,small),
+ body .m05-home .m05-row-value :is(b,small),
+ body.m06-market-mode :is(.m06-name,.m06-quote) :is(b,small){line-height:1.4}
+ body .m05-home .m05-news-row b{margin-top:3px;line-height:1.45}
+ body .m05-home .m05-market-status{gap:6px 12px;margin-bottom:8px}
+ body .m05-home .m24-index-list{margin-top:8px;gap:8px}
+ body .m05-home .m24-index-list button{padding:8px 10px;gap:3px}
+ body .m05-home .m24-index-list svg{height:36px;margin-top:3px}
+ body .m05-home .m24-brief>strong{font-size:16px;line-height:1.45}
+ body .m05-home .m24-brief p{line-height:1.55}
+ body .m05-home .m24-breadth{margin-top:10px}
+ body.m06-market-mode .m06-market-heading h2,
+ body.my-mode .m18-heading h2{font-size:20px;line-height:1.4;margin-block:0}
+ body.my-mode .m18-net{padding-bottom:12px}
+ body.my-mode .m18-stats{gap:12px;padding-top:12px}
+ body .m24-invest-holding{min-height:58px;padding-block:8px}
+ body :is(.m05-row,.m06-row)>.watch-toggle{min-width:44px;min-height:44px}
+}
+@media(min-width:600px) and (max-width:900px){
+ body.m06-market-mode .m06-row-main{min-height:64px;padding-block:8px}
+}
