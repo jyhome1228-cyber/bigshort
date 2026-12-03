@@ -263,3 +263,22 @@ html{scroll-padding-top:calc(var(--header-height,64px) + 12px)}
  body .m05-home .m24-brief>h3{margin-block:0 7px}
  body .m05-home .m24-brief>p:last-child{margin-bottom:0}
 }
+
+/* Q26 — consistent order control geometry without changing order behavior. */
+@media(max-width:900px){
+ :root{--q26-control:44px;--q26-primary:48px;--q26-control-gap:6px;--q26-radius:8px}
+ body.detail-page #mobileOrder.sheet-visible .order-step{grid-template-columns:var(--q26-control) minmax(0,1fr) var(--q26-control);gap:var(--q26-control-gap);align-items:stretch}
+ body.detail-page #mobileOrder.sheet-visible .order-step :is(button,input){box-sizing:border-box;min-width:0;min-height:var(--q26-control);margin:0;border-radius:var(--q26-radius)}
+ body.detail-page #mobileOrder.sheet-visible .order-step input{width:100%;padding:6px 4px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.4}
+ body.detail-page #mobileOrder.sheet-visible .order-step button{padding:4px;display:grid;place-items:center}
+ body.detail-page #mobileOrder.sheet-visible :is(.order-mode,.order-side,.order-kind){gap:var(--q26-control-gap)}
+ body.detail-page #mobileOrder.sheet-visible :is(.order-mode,.order-side,.order-kind) button{min-height:var(--q26-control);padding:6px 4px;line-height:1.35;border-radius:var(--q26-radius)}
+ body.detail-page #mobileOrder.sheet-visible #quickQty{gap:var(--q26-control-gap)}
+ body.detail-page #mobileOrder.sheet-visible #quickQty button{min-width:0;min-height:var(--q26-control);padding:6px 2px;margin:0;white-space:nowrap;border-radius:var(--q26-radius)}
+ body.detail-page #mobileOrder.sheet-visible #trade{width:100%;min-height:var(--q26-primary);padding:10px 12px;border-radius:var(--q26-radius)}
+ body.detail-page #mobileOrder.sheet-visible #trade:disabled{opacity:.55;cursor:not-allowed}
+ body.detail-page .mobile-trade-dock button{min-height:var(--q26-primary);border-radius:var(--q26-radius);line-height:1.35}
+ body :is(#orderConfirmDialog,#m10ReceiptDialog) .confirm-actions button{min-height:var(--q26-primary);margin:0;box-sizing:border-box;border-radius:var(--q26-radius)}
+ body .m13-page .m13-actions button{min-height:var(--q26-primary);border-radius:var(--q26-radius)}
+ body.my-mode .m18-menu>button{min-height:var(--q26-primary)}
+}
