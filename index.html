@@ -545,7 +545,7 @@ function mobileRows(items){return '<div class="mobile-stock-list">'+items.map((x
 let lastMobileTouch=0;document.addEventListener('touchstart',()=>{lastMobileTouch=Date.now()},{passive:true});document.addEventListener('touchmove',()=>{lastMobileTouch=Date.now()},{passive:true});let activeSheet=null,sheetReturn=null,bodyOverflow='',m01SheetScroll=0,m01SheetStyle=null;
 const mobileMedia=window.matchMedia('(max-width:900px)');
 function sheetClose(restore=true){if(!activeSheet)return;let old=activeSheet;activeSheet=null;if(old==='more'){const more=document.getElementById('moreSheet');if(more)more.hidden=true;document.getElementById('mobileMore')?.setAttribute('aria-expanded','false')}document.body.classList.remove('sheet-open');document.body.style.overflow=bodyOverflow;if(m01SheetStyle){Object.assign(document.body.style,m01SheetStyle);m01SheetStyle=null;window.scrollTo(0,m01SheetScroll)}document.getElementById('sheetBackdrop').hidden=true;let orderPanel=document.getElementById('mobileOrder');if(orderPanel){orderPanel.classList.remove('sheet-visible');orderPanel.removeAttribute('role');orderPanel.removeAttribute('aria-modal')}if(restore&&sheetReturn?.isConnected)sheetReturn.focus({preventScroll:true});sheetReturn=null}
-function sheetOpen(kind){if(!mobileMedia.matches)return;sheetClose(false);let panel=kind==='more'?document.getElementById('moreSheet'):document.getElementById('mobileOrder');if(!panel)return;sheetReturn=document.activeElement;document.getElementById('app')?.classList.remove('nine-page-enter');bodyOverflow=document.body.style.overflow;activeSheet=kind;m01SheetScroll=window.scrollY;m01SheetStyle={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width};Object.assign(document.body.style,{position:'fixed',top:'-'+m01SheetScroll+'px',left:'0',right:'0',width:'100%',overflow:'hidden'});document.body.classList.add('sheet-open');document.getElementById('sheetBackdrop').hidden=false;if(kind==='more'){panel.hidden=false;document.getElementById('mobileMore').setAttribute('aria-expanded','true')}else{panel.classList.add('sheet-visible');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','주문');riskPreview();orderEstimate()}panel.querySelector('button')?.focus({preventScroll:true})}
+function sheetOpen(kind){if(!mobileMedia.matches)return;sheetClose(false);let panel=kind==='more'?document.getElementById('moreSheet'):document.getElementById('mobileOrder');if(!panel)return;sheetReturn=document.activeElement;document.getElementById('app')?.classList.remove('nine-page-enter');bodyOverflow=document.body.style.overflow;activeSheet=kind;m01SheetScroll=window.scrollY;m01SheetStyle={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width};Object.assign(document.body.style,{position:'fixed',top:'-'+m01SheetScroll+'px',left:'0',right:'0',width:'100%',overflow:'hidden'});document.body.classList.add('sheet-open');document.getElementById('sheetBackdrop').hidden=false;if(kind==='more'){panel.hidden=false;document.getElementById('mobileMore').setAttribute('aria-expanded','true')}else{panel.classList.add('sheet-visible');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','주문');riskPreview();orderEstimate()}[...panel.querySelectorAll('button:not(:disabled)')].find(b=>b.getClientRects().length&&getComputedStyle(b).visibility==='visible')?.focus({preventScroll:true})}
 function mobileTradeOpen(side,split=false){
  if(byId(selected)?.lev!==1&&['long','short','borrow'].includes(side))side='buy';
  const panel=document.getElementById('mobileOrder');
@@ -866,7 +866,7 @@ function m04NavSync(){const menu=document.getElementById('u23More');if(menu){con
 function nineRouteMotion(){let key=!profile?'auth:'+authMode:state.personal?.pending?'bankruptcy':['pending','claimed'].includes(state.welcomeGift?.status)?'welcome:'+state.welcomeGift.status:page+(page==='detail'?':'+selected:'');if(key===nineRenderedRoute)return;let first=nineRenderedRoute===null;nineRenderedRoute=key;if(first)return;let el=document.getElementById('app'),bar=document.getElementById('nineRouteProgress');if(!el)return;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){clearTimeout(nineRouteTimer);el.classList.remove('nine-page-enter');bar?.classList.remove('active');return;}el.classList.remove('nine-page-enter');void el.offsetWidth;el.classList.add('nine-page-enter');bar?.classList.remove('active');clearTimeout(nineRouteTimer);nineRouteTimer=setTimeout(()=>{bar?.classList.remove('active');el.classList.remove('nine-page-enter')},210)}
 // Browser navigation: only meaningful screen changes create history entries.
 let nineHistoryKey=null,nineHistoryRestoring=false,nineHistorySequence=0,nineHistoryScroll=new Map(),nineScrollFrame=0,nineScrollGeneration=0;
-function nineScheduleScroll(y,routeId){const generation=++nineScrollGeneration;cancelAnimationFrame(nineScrollFrame);nineScrollFrame=requestAnimationFrame(()=>{if(generation!==nineScrollGeneration||history.state?.nineRouteId!==routeId)return;window.scrollTo({top:Math.max(0,Number(y)||0),behavior:'instant'});updateCompactQuote();});}
+function nineScheduleScroll(y,routeId){const generation=++nineScrollGeneration;cancelAnimationFrame(nineScrollFrame);nineScrollFrame=requestAnimationFrame(()=>{nineScrollFrame=0;if(generation!==nineScrollGeneration||history.state?.nineRouteId!==routeId)return;window.scrollTo({top:Math.max(0,Number(y)||0),behavior:'instant'});updateCompactQuote();});}
 const nineHistoryPages=new Set(['menu','home','exchange','discover','detail','feed','calendar','research','actions','ranking','aiportfolio','account','finance','settings','mypage','watchlist','guide','alerts']);
 function nineRouteSnapshot(){
  if(!profile||state.personal?.pending||['pending','claimed'].includes(state.welcomeGift?.status)||!nineHistoryPages.has(page))return null;
@@ -913,9 +913,9 @@ function nineHistorySync(){
   if(!initial)nineScheduleScroll(0,id);
  }catch(e){console.warn('Game navigation history unavailable',e.message)}
 }
-window.addEventListener('scroll',()=>{const id=history.state?.nineRouteId;if(id&&!nineHistoryRestoring&&!activeSheet)nineHistoryScroll.set(id,window.scrollY)},{passive:true});
+window.addEventListener('scroll',()=>{const id=history.state?.nineRouteId;if(id&&!nineHistoryRestoring&&!activeSheet&&!nineScrollFrame)nineHistoryScroll.set(id,window.scrollY)},{passive:true});
 window.addEventListener('popstate',e=>{
- const route=e.state?.nineRoute;if(e.state?.nineRouteVersion!==1||!route||!nineHistoryPages.has(route.page)||!nineRouteSnapshot())return;
+ const route=e.state?.nineRoute;if(e.state?.nineRouteVersion!==1||e.state.nineOwner!==profile||!route||!nineHistoryPages.has(route.page)||!nineRouteSnapshot())return;
  if(route.page==='detail'&&!byId(route.selected))return;
  nineHistoryRestoring=true;
  try{
@@ -2044,4 +2044,19 @@ body:not(.auth-page) :is(#orderConfirmDialog,#m10ReceiptDialog,#m23FilterDialog)
 body:not(.auth-page) :is(#mobileOrder.sheet-visible .m10-submit,#orderConfirmDialog .confirm-actions,#m10ReceiptDialog .confirm-actions){background:var(--surface);color:var(--text)}
 body:not(.auth-page) #toast{background:var(--surface-raised);color:var(--text);border-color:var(--line)}
 body:not(.auth-page) :is(#mobileOrder,#orderConfirmDialog,#m10ReceiptDialog) button:disabled{opacity:.55;cursor:not-allowed}
+</style>
+<style id="q35-phase1-final">
+/* Final mobile cascade: apply compact geometry after late legacy styles. */
+@media(max-width:900px){
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{padding-inline:max(var(--m01-gutter),env(safe-area-inset-left,0px)) max(var(--m01-gutter),env(safe-area-inset-right,0px))}
+ body #app .m05-home>.panel{margin-block:0!important;padding:12px 0!important}
+ body #app .m05-home .m05-row>button:first-child{min-height:56px;padding-block:6px}
+ body.m06-market-mode #app .m06-row-main{min-height:58px;padding-block:6px}
+ body #app .m05-home .m24-index-list svg{height:36px}
+ body.m06-market-mode #app .m06-market-heading h2{font-size:20px}
+ body #app :is(.m05-home,.m06-market) :is(.m05-row,.m06-row)>.watch-toggle{width:44px;min-width:44px;min-height:44px;flex:0 0 44px}
+ body.detail-page #nineFooter{display:none!important}
+ body.sheet-open #app{animation:none!important;transform:none!important}
+}
+@media(min-width:600px) and (max-width:900px){body.m06-market-mode #app .m06-row-main{min-height:64px;padding-block:8px}}
 </style></body></html>
