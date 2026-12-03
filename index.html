@@ -545,7 +545,7 @@ function mobileRows(items){return '<div class="mobile-stock-list">'+items.map((x
 let lastMobileTouch=0;document.addEventListener('touchstart',()=>{lastMobileTouch=Date.now()},{passive:true});document.addEventListener('touchmove',()=>{lastMobileTouch=Date.now()},{passive:true});let activeSheet=null,sheetReturn=null,bodyOverflow='',m01SheetScroll=0,m01SheetStyle=null;
 const mobileMedia=window.matchMedia('(max-width:900px)');
 function sheetClose(restore=true){if(!activeSheet)return;let old=activeSheet;activeSheet=null;if(old==='more'){const more=document.getElementById('moreSheet');if(more)more.hidden=true;document.getElementById('mobileMore')?.setAttribute('aria-expanded','false')}document.body.classList.remove('sheet-open');document.body.style.overflow=bodyOverflow;if(m01SheetStyle){Object.assign(document.body.style,m01SheetStyle);m01SheetStyle=null;window.scrollTo(0,m01SheetScroll)}document.getElementById('sheetBackdrop').hidden=true;let orderPanel=document.getElementById('mobileOrder');if(orderPanel){orderPanel.classList.remove('sheet-visible');orderPanel.removeAttribute('role');orderPanel.removeAttribute('aria-modal')}if(restore&&sheetReturn?.isConnected)sheetReturn.focus({preventScroll:true});sheetReturn=null}
-function sheetOpen(kind){if(!mobileMedia.matches)return;sheetClose(false);let panel=kind==='more'?document.getElementById('moreSheet'):document.getElementById('mobileOrder');if(!panel)return;sheetReturn=document.activeElement;bodyOverflow=document.body.style.overflow;activeSheet=kind;m01SheetScroll=window.scrollY;m01SheetStyle={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width};Object.assign(document.body.style,{position:'fixed',top:'-'+m01SheetScroll+'px',left:'0',right:'0',width:'100%',overflow:'hidden'});document.body.classList.add('sheet-open');document.getElementById('sheetBackdrop').hidden=false;if(kind==='more'){panel.hidden=false;document.getElementById('mobileMore').setAttribute('aria-expanded','true')}else{panel.classList.add('sheet-visible');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','주문');riskPreview();orderEstimate()}panel.querySelector('button')?.focus({preventScroll:true})}
+function sheetOpen(kind){if(!mobileMedia.matches)return;sheetClose(false);let panel=kind==='more'?document.getElementById('moreSheet'):document.getElementById('mobileOrder');if(!panel)return;sheetReturn=document.activeElement;document.getElementById('app')?.classList.remove('nine-page-enter');bodyOverflow=document.body.style.overflow;activeSheet=kind;m01SheetScroll=window.scrollY;m01SheetStyle={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width};Object.assign(document.body.style,{position:'fixed',top:'-'+m01SheetScroll+'px',left:'0',right:'0',width:'100%',overflow:'hidden'});document.body.classList.add('sheet-open');document.getElementById('sheetBackdrop').hidden=false;if(kind==='more'){panel.hidden=false;document.getElementById('mobileMore').setAttribute('aria-expanded','true')}else{panel.classList.add('sheet-visible');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','주문');riskPreview();orderEstimate()}panel.querySelector('button')?.focus({preventScroll:true})}
 function mobileTradeOpen(side,split=false){
  if(byId(selected)?.lev!==1&&['long','short','borrow'].includes(side))side='buy';
  const panel=document.getElementById('mobileOrder');
@@ -2014,5 +2014,22 @@ body.m06-market-mode #m06Search svg{width:19px;height:19px;flex:none}
  body #app :is(.m05-row-value,.m06-quote,.account-quote,.personal-stock-value) :is(b,strong,small),
  body #nineMobileSearchDialog .m03-search-quote :is(b,small){font-size:11px!important}
  body.detail-page .detail-chart .stock-pane-tabs button,body.detail-page #compactQuote .m21-compact-tabs button{font-size:12px}
+}
+</style>
+<style id="q33-overlay-layers">
+@media(max-width:900px){
+ :root{--q33-nav:100;--q33-dock:110;--q33-quote:120;--q33-header:130;--q33-backdrop:200;--q33-sheet:210;--q33-toast:220}
+ body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) header{z-index:var(--q33-header)}
+ body:not(.auth-page) .mobile-nav{z-index:var(--q33-nav)}
+ body.detail-page .detail-main .mobile-trade-dock{z-index:var(--q33-dock)}
+ body.detail-page #compactQuote:not([hidden]){z-index:var(--q33-quote)}
+ body #sheetBackdrop:not([hidden]){z-index:var(--q33-backdrop)}
+ body.detail-page #mobileOrder.sheet-visible{z-index:var(--q33-sheet);max-height:calc(var(--m01-viewport,100dvh) - 12px - env(safe-area-inset-top,0px))!important;scroll-padding-bottom:76px}
+ body.sheet-open #app.nine-page-enter,body.m08-full #app.nine-page-enter{animation:none!important;transform:none!important}
+ body.sheet-open :is(header,.mobile-nav,.mobile-trade-dock,#compactQuote),body.m08-full :is(header,.mobile-nav,.mobile-trade-dock,#compactQuote){visibility:hidden!important;pointer-events:none!important}
+ body.sheet-open :is(#toast,#fillToasts){z-index:var(--q33-toast);bottom:auto;top:max(12px,env(safe-area-inset-top,0px));pointer-events:none}
+ body.sheet-open #fillToasts{visibility:hidden}
+ body.detail-page #mobileOrder.sheet-visible .m10-submit{background:var(--surface);padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+ body :is(#orderConfirmDialog,#m10ReceiptDialog)[open]{max-height:calc(var(--m01-viewport,100dvh) - 24px)!important;overscroll-behavior:contain}
 }
 </style></body></html>
