@@ -56,9 +56,19 @@ function drawSwing(rng,now,market){
 }
 function balancePressure(stockDaily,indexDaily,market){
  const deadband=market==='COM'?.035:.025,excess=Math.sign(indexDaily)*Math.max(0,Math.abs(indexDaily)-deadband);
- return -clamp(stockDaily*.0006,-.00010,.00010)-clamp(excess*.004,-.00016,.00016);
+ // Extreme moves are not automatic mean-reversion signals.
+ const magnitude=Math.abs(stockDaily),fade=1-clamp((magnitude-.08)/.14,0,1);
+ return -clamp(stockDaily*.00035,-.00006,.00006)*fade-clamp(excess*.004,-.00016,.00016);
 }
 
+// S01: weaken the old valuation anchor when a company is distressed or sharply repriced.
+function valuationPressure(fair,price,daily,score=65,distressed=false){
+ const gap=Math.log(Math.max(.01,fair)/Math.max(.01,price));
+ const severe=clamp((Math.abs(daily)-.08)/.14,0,1);
+ const health=clamp((score-25)/40,0,1);
+ const weight=(1-.85*severe)*(distressed?.15:.35+.65*health);
+ return clamp(gap*.00012,-.00018,.00018)*weight;
+}
 function step(state,bases,now=Date.now(),rng=Math.random){
 let e=state.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
 let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
@@ -77,7 +87,7 @@ let macroRelease=root.NineCalendar?root.NineCalendar.consume(state,id):0;let sho
 a.fair=Math.max(1,a.fair*Math.exp((pr.growth+(root.NineGrowth?.bias(state,b,now)||0))*.000012+(theme.drift+macro.drift)*.10+normal(rng)*.000045));
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
 if(((market==='COM'&&!root.NineCommodity)||(!root.ThehanCorporate&&market!=='COM'))&&rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'투자심리와 기업가치에 영향을 줄 수 있어요.'})}
-let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market),wave=swing[market];let r=correction+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+clamp(Math.log(a.fair/a.p)*.00012,-.00018,.00018)+a.eventPressure;
+let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market),wave=swing[market];let r=correction+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+valuationPressure(a.fair,a.p,daily,state.credit?.profiles?.[id]?.score??65,!!state.crisis?.active?.[id])+a.eventPressure;
 if(market==='COM'&&root.NineCommodity)r+=root.NineCommodity.pressure(state,id,now);if(rng()<.000025)r+=normal(rng)*.009*pr.vol;
 r=clamp(r+macroRelease*.65,-.045,.045);let crisis=root.NineCrisis?.consume(state,id,now)||0;if(crisis){r+=crisis;a.fair=clamp(a.fair*Math.exp(crisis),1,1e12)}let major=root.NineMajor?.consume(state,id)||0;if(major){r+=major;a.fair=clamp(a.fair*Math.exp(major),1,1e12)}let speculative=root.NineSpeculation?.consume(state,id,now)||0;if(speculative){r+=speculative;a.fair=clamp(a.fair*Math.exp(speculative*.25),1,1e12)}let impulse=root.NineVolatility?.impulse(type,rng);if(impulse){events.push(root.NineVolatility.log(state,b,type,impulse,now));r+=Math.log1p(impulse.amount)}let news=consumeNews(state,id);r+=news.drift;if(news.drift)a.fair=clamp(a.fair*Math.exp(news.drift*.35),1,1e12);let earnings=root.ThehanCorporate?.earningsImpact?.(state,b,now)||{drift:0,volume:1};r+=earnings.drift;if(earnings.drift)a.fair=clamp(a.fair*Math.exp(earnings.drift*.65),1,1e12);let old=a.p,div=root.NineBank&&root.ThehanFinance?root.NineBank.dividend(state,b,now,root.ThehanFinance.calculate):null;if(div){a.fair=Math.max(1,a.fair-div.per);events.push({id,category:'배당',title:name+' · 배당금 지급 및 배당락',body:'주당 '+div.per+'원의 배당금이 확정됐어요.',timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})})}let p=clamp(old*Math.exp(r)-(div?div.per:0),1,1e12);a.momentum=p/old-1;a.short=clamp((a.short||0)+normal(rng)*.025-a.momentum*6,0,60);update(a,p,Math.round((30+rng()*180)*pr.vol*(1+Math.abs(r)*140)*(root.NineSpeculation?.volumeFactor(state,id)||1)*theme.volume*macro.volume*earnings.volume*news.volume));returns[id]=p/old-1;
 }
@@ -91,5 +101,5 @@ const kr=members('KR'),us=members('US'),sets=[kr.filter(b=>hash(b[1])%3!==0),kr.
 let vix=ensureVix(state,now);let moves=[basket(kr),basket(us)].map(Math.abs),sample=(moves[0]+moves[1])/2;vix.variance=.97*vix.variance+.03*sample*sample;let stress=({normal:0,boom:0,bubble:6,stress:12,crash:28,recession:9,recovery:3})[state.cycle?.phase]||0;let target=clamp(10+Math.sqrt(vix.variance)*22000+stress,9,90);vix.level=clamp(vix.level*.96+target*.04,9,90);e.indices[5]=vix.level;e.indexPrev[5]??=20;
 if(root.NineCycle)events.push(...root.NineCycle.check(state,now));return events;
 }
-root.ThehanMarket={swingModes,drawSwing,balancePressure,ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
+root.ThehanMarket={swingModes,drawSwing,balancePressure,valuationPressure,ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
 })(typeof window==='undefined'?globalThis:window);
