@@ -148,6 +148,7 @@ function honorSet(s,kind,value){
 root.NineHonor={view:honorView,set:honorSet,styles:honorStyles};
 // G06: fictional property market, deterministic daily prices and capped offline settlement.
 const estateCatalog=[
+ {id:'parking',name:'소형 주차 공간',price:12000000,level:2,rent:.00025,cost:.00009,vacancy:.20,vol:.006},
  {id:'studio',name:'원룸',price:50000000,level:1,rent:.00035,cost:.00008,vacancy:.12,vol:.008},
  {id:'office',name:'오피스텔',price:120000000,level:5,rent:.00038,cost:.00010,vacancy:.16,vol:.010},
  {id:'apartment',name:'아파트',price:350000000,level:10,rent:.00025,cost:.00006,vacancy:.08,vol:.009},
@@ -169,6 +170,7 @@ function estateSell(s,id,now){const e=s.realEstate,h=e?.holdings.find(h=>h.id===
 root.NineEstate={catalog:estateCatalog,quote:estateQuote,day,value:estateValue,debt:estateDebt,settle:estateSettle,buy:estateBuy,sell:estateSell};
 // G07: fixed-price fictional collectibles; resale discount prevents round-trip gains.
 const collectibleCatalog=[
+ ['starter01','미니어처 클래식카','자동차',150000,1,.60],['starter02','빈티지 쿼츠','시계',250000,1,.60],['starter03','소형 아트 프린트','미술품',100000,1,.60],['starter04','레트로 필름 카메라','희귀품',200000,1,.60],
  ['car01','시티 쿠페','자동차',30000000,1,.65],['car02','그랜드 투어러','자동차',80000000,5,.65],['car03','벨로체 GT','자동차',200000000,15,.68],['car04','오로라 하이퍼카','자동차',900000000,35,.70],
  ['watch01','클래식 오토매틱','시계',5000000,1,.70],['watch02','문페이즈 크로노','시계',20000000,5,.72],['watch03','그랜드 컴플리케이션','시계',90000000,20,.75],['watch04','아틀리에 넘버 원','시계',300000000,40,.78],
  ['art01','블루 스터디','미술품',10000000,1,.65],['art02','빛의 구조','미술품',50000000,10,.70],['art03','오리진 No. 9','미술품',200000000,25,.75],['art04','무한의 정원','미술품',800000000,45,.78],
@@ -184,9 +186,9 @@ function collectionSell(s,id,now){const c=s.collection;if(!collectibleBy(id)||!c
 function collectionToggle(s,id){const c=s.collection;if(!collectibleBy(id)||!c?.owned.includes(id))return false;if(c.display.includes(id)){c.display=c.display.filter(v=>v!==id);return true}if(c.display.length>=3)return false;c.display.push(id);return true}
 root.NineCollection={catalog:collectibleCatalog,view:collectionView,value:collectionValue,resale:collectionResale,buy:collectionBuy,sell:collectionSell,toggle:collectionToggle};
 // G08: fictional investment firm, wholly owned; capital is not counted twice.
-const firmStart=1000000000,firmFee=10000000,firmLevels=[
- {name:'소형 투자회사',capital:1e9,office:0,staff:2,cost:100000},
- {name:'전문 운용사',capital:2e9,office:20000000,staff:5,cost:300000},
+const firmStart=100000000,firmFee=1000000,firmLevels=[
+ {name:'소형 투자회사',capital:1e8,office:0,staff:2,cost:10000},
+ {name:'전문 운용사',capital:5e8,office:10000000,staff:5,cost:100000},
  {name:'중견 운용사',capital:5e9,office:50000000,staff:10,cost:700000},
  {name:'대형 투자회사',capital:1e10,office:100000000,staff:20,cost:1500000}
 ],firmStrategies=[
