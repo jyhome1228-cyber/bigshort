@@ -160,6 +160,23 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
  assert.equal(c.toggle(s,'rare01'),false);
 }
 
+// G08: capital transfers conserve wealth, operating costs settle once, minimum reserve enforced.
+{
+ const t=Date.UTC(2026,11,6,0),s={cash:2e9,positions:[],assets:{},stats:{realized:0},initialCapital:2e7,investorProgress:{version:1,xp:root.NineInvestor.threshold(20),lastDay:null,profitMilestones:0,activityDays:0}};
+ const f=root.NineFirm;
+ assert.equal(f.found(s,'테스트 투자회사',t),true);
+ assert.equal(f.found(s,'중복 회사',t),false);
+ assert.equal(s.cash+f.value(s),2e9-f.fee);
+ const wealth=s.cash+f.value(s);
+ assert.equal(f.action(s,'deposit',1e8,t),true);assert.equal(s.cash+f.value(s),wealth);
+ assert.equal(f.action(s,'withdraw',1e8,t),true);assert.equal(s.cash+f.value(s),wealth);
+ assert.equal(f.action(s,'withdraw',1e9,t),false);
+ assert.equal(f.action(s,'hire',null,t),true);assert.equal(s.investmentFirm.staff,1);
+ assert.equal(s.cash+f.value(s),wealth-1e6);
+ assert.equal(f.settle(s,t+86400000,-.02),true);
+ const v=f.value(s);assert.equal(f.settle(s,t+86400000,-.02),false);assert.equal(f.value(s),v);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 // S05: observational strategy audit, using only prices available at entry.
