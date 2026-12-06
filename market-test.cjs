@@ -137,6 +137,29 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
  assert.equal(root.NineEstate.sell(s,1,next),false);
 }
 
+// G07: collectibles are unique, discounted on resale and display is ownership-bound.
+{
+ const t=Date.UTC(2026,11,6,0),s={cash:1e9,positions:[],assets:{},stats:{realized:0},initialCapital:2e7};
+ const c=root.NineCollection;
+ assert.equal(c.catalog.length,16);
+ assert.equal(new Set(c.catalog.map(x=>x.id)).size,16);
+ assert.equal(c.buy(s,'car04',t),false);
+ assert.equal(c.buy(s,'watch01',t),true);
+ assert.equal(s.cash,995000000);
+ assert.equal(c.buy(s,'watch01',t),false);
+ assert.equal(c.value(s),3500000);
+ assert.equal(c.toggle(s,'car01'),false);
+ assert.equal(c.toggle(s,'watch01'),true);
+ assert.equal(c.view(s).display.length,1);
+ assert.equal(c.sell(s,'watch01',t),true);
+ assert.equal(s.cash,998500000);
+ assert.equal(c.view(s).display.length,0);
+ assert.equal(c.sell(s,'watch01',t),false);
+ for(const id of ['car01','watch01','art01','rare01'])assert.equal(c.buy(s,id,t),true);
+ for(const id of ['car01','watch01','art01'])assert.equal(c.toggle(s,id),true);
+ assert.equal(c.toggle(s,'rare01'),false);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 // S05: observational strategy audit, using only prices available at entry.
