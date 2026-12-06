@@ -75,6 +75,21 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
  assert.equal(JSON.stringify(s.achievements.unlocked),old);
 }
 
+// G03: unique research visits, claim idempotency, daily and Monday rollover.
+{
+ const s={initialCapital:2e7,cash:2e7,positions:[],watch:[],assets:{},stats:{realized:0}};
+ const t=Date.UTC(2026,11,6,14,59);
+ for(const id of ['A','A','B','C'])root.NineMissions.visit(s,id,t);
+ assert.equal(root.NineMissions.rows(s,t,2e7).find(r=>r.id==='daily:research').value,3);
+ assert.equal(root.NineMissions.claim(s,'daily:research',t,2e7),20);
+ assert.equal(root.NineMissions.claim(s,'daily:research',t,2e7),0);
+ assert.equal(s.investorProgress.xp,20);
+ const next=root.NineMissions.rows(s,t+60000,2e7);
+ assert.equal(next.find(r=>r.id==='daily:research').value,0);
+ assert.equal(next.find(r=>r.id==='weekly:research').value,0);
+ assert.equal(next.find(r=>r.id==='daily:research').claimed,false);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 // S05: observational strategy audit, using only prices available at entry.
