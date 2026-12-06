@@ -71,7 +71,9 @@ const missionDefs=[
 const week=d=>d-((d+3)%7+7)%7;
 function missionPeriod(s,now){const d=day(now),w=week(d),m=s.missionProgress??={version:1};
  if(!m.daily||m.daily.key!==d)m.daily={key:d,seen:[],claimed:{}};
+ m.daily.seen=Array.isArray(m.daily.seen)?m.daily.seen:[];m.daily.claimed??={};
  if(!m.weekly||m.weekly.key!==w)m.weekly={key:w,seen:[],days:[],claimed:{}};
+ m.weekly.seen=Array.isArray(m.weekly.seen)?m.weekly.seen:[];m.weekly.days=Array.isArray(m.weekly.days)?m.weekly.days:[];m.weekly.claimed??={};
  return m;
 }
 function missionVisit(s,id,now){if(typeof id!=='string'||!id)return;const m=missionPeriod(s,now);for(const p of [m.daily,m.weekly])if(p.seen.length<100&&!p.seen.includes(id))p.seen.push(id)}
@@ -79,7 +81,7 @@ function missionRows(s,now,eq){const m=missionPeriod(s,now),d=day(now),w=week(d)
  if(!m.weekly.days.includes(d))m.weekly.days.push(d);
  const watch=new Set(s.watch||[]),positive=Object.entries(s.stats?.realizedDays||{}).filter(([k,v])=>+k>=w&&+k<d&&v.profit>0).length;
  return missionDefs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,profit:positive})[key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key]}})}
-function missionClaim(s,id,now,eq){const row=missionRows(s,now,eq).find(r=>r.id===id);if(!row||!row.done||row.claimed)return 0;const m=missionPeriod(s,now),key=id.split(':')[1];m[row.period].claimed[key]=true;investorProgress(s,now);s.investorProgress.xp=Math.min(xpThreshold(100),s.investorProgress.xp+row.xp);return row.xp}
+function missionClaim(s,id,now,eq){if(s.personal?.pending)return 0;const row=missionRows(s,now,eq).find(r=>r.id===id);if(!row||!row.done||row.claimed)return 0;const m=missionPeriod(s,now),key=id.split(':')[1];m[row.period].claimed[key]=true;investorProgress(s,now);s.investorProgress.xp=Math.min(xpThreshold(100),s.investorProgress.xp+row.xp);return row.xp}
 root.NineMissions={rows:missionRows,visit:missionVisit,claim:missionClaim,period:missionPeriod};
 root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
 root.NineInvestor={progress:investorProgress,level:investorLevel,threshold:xpThreshold,ranks:investorRanks};
@@ -87,12 +89,12 @@ root.NineInvestor={progress:investorProgress,level:investorLevel,threshold:xpThr
 // Seasons begin Monday midnight KST. Expired portfolios are not repriced with future quotes.
 const leagueCapital=20000000,leagueRanks=['브론즈','실버','골드','플래티넘','다이아몬드','마스터'];
 function leagueKey(now){return week(day(now))}
-function leagueEquity(l,assets){return l.cash+Object.entries(l.holdings).reduce((n,[id,h])=>{const a=assets[id],p=a?.dead?(a.terminalPrice??0):a?.p;return n+h.qty*(Number.isFinite(p)&&p>=0?p:h.lastPrice)},0)}
+function leagueEquity(l,assets){return l.cash+Object.entries(l.holdings).reduce((n,[id,h])=>{const a=assets[id],p=a?.dead?(a.terminalPrice??0):a?.commonAvailable===false?undefined:a?.p;return n+h.qty*(Number.isFinite(p)&&p>=0?p:h.lastPrice)},0)}
 function leagueView(s,now){const l=s.league;if(!l?.active)return null;return { ...l.active, expired:leagueKey(now)!==l.active.key, tier:leagueRanks[l.tier||0], history:l.history||[]}}
-function leagueMark(s,now){const l=s.league?.active;if(!l||leagueKey(now)!==l.key)return;for(const [id,h] of Object.entries(l.holdings)){const a=s.assets?.[id],p=a?.dead?(a.terminalPrice??0):a?.p;if(Number.isFinite(p)&&p>=0)h.lastPrice=p}l.lastEquity=leagueEquity(l,s.assets||{});l.markedAt=now}
+function leagueMark(s,now){const l=s.league?.active;if(!l||leagueKey(now)!==l.key)return;for(const [id,h] of Object.entries(l.holdings)){const a=s.assets?.[id],p=a?.dead?(a.terminalPrice??0):a?.commonAvailable===false?undefined:a?.p;if(Number.isFinite(p)&&p>=0)h.lastPrice=p}l.lastEquity=leagueEquity(l,s.assets||{});l.markedAt=now}
 function leagueJoin(s,now){
  const g=s.league??={version:1,tier:0,history:[],active:null},key=leagueKey(now);
- if(g.active?.key===key)return false;
+ if(s.personal?.pending||g.active?.key===key)return false;
  if(g.active){const l=g.active,rate=l.lastEquity/leagueCapital-1;
  // Only recorded participation qualifies for promotion; stale/incomplete season cannot promote.
  const complete=l.markedAt>=(l.key+7)*86400000-32400000-3600000&&l.trades>0;
@@ -103,7 +105,7 @@ function leagueJoin(s,now){
 }
 function leagueTrade(s,id,side,qty,now){
  const l=s.league?.active,a=s.assets?.[id];
- if(!l||l.key!==leagueKey(now)||!a||a.dead||a.unlisted||!Number.isSafeInteger(qty)||qty<=0||!['buy','sell'].includes(side)||!Number.isFinite(a.p)||a.p<=0)return false;
+ if(s.personal?.pending||!l||l.key!==leagueKey(now)||!a||a.dead||a.unlisted||!Number.isSafeInteger(qty)||qty<=0||!['buy','sell'].includes(side)||!Number.isFinite(a.p)||a.p<=0)return false;
  const price=a.p*(side==='buy'?1.0015:.9985),gross=price*qty,fee=Math.ceil(gross*.00015),h=l.holdings[id];
  if(!Number.isFinite(gross)||gross>1e12)return false;
  if(side==='buy'){if(gross+fee>l.cash||(!h&&Object.keys(l.holdings).length>=30))return false;l.cash-=gross+fee;l.holdings[id]={qty:(h?.qty||0)+qty,lastPrice:a.p}}
