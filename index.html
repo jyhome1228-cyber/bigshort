@@ -2342,4 +2342,36 @@ body #app .v2-market .m06-row-main .brandicon{width:24px;height:24px}
 body #app :is(.v2-home .m05-row-value,.v2-market .m06-quote,.v2-invest .account-quote) :is(b,strong,small){font-size:11px!important}
 body #app .v2-invest .m12-kpis{gap:12px 8px}
 }
+</style><style id="qa09-final-design">
+:root{--qa09-section-gap:16px;--qa09-title-weight:650;--qa09-control-radius:8px}
+body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) #app :is(.m05-home,.v2-market,.v2-invest,.v2-stock-detail,.m18-page){color:var(--text)}
+body #app :is(.v2-home,.v2-market,.v2-invest,.v2-stock-detail,.m18-page) :is(h2,h3){font-weight:var(--qa09-title-weight);letter-spacing:-.025em;line-height:1.4}
+body #app :is(.v2-home,.v2-market,.v2-invest) :is(.m05-row-value,.m06-quote,.account-quote) :is(b,strong,small),body #app :is(#m05Net,#m12Net,#m05Cash,.m12-kpis b,.m05-kpis strong,.c01-quote .price,.r12-order-total strong){font-family:var(--font-number,var(--font-ui,inherit));font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.015em}
+body #app :is(.v2-home,.v2-market,.v2-invest) :is(.m05-row-name,.m06-name) b{font-weight:550}
+body #app :is(.v2-home,.v2-market,.v2-invest) :is(.m05-row-name,.m06-name) small{font-size:12px;line-height:1.45}
+body #app .v2-growth-level,body #app .v2-growth-hub .v2-growth button{background:var(--surface-raised);box-shadow:none;border-radius:var(--qa09-control-radius)}
+body #app .v2-growth-title{margin-bottom:10px}
+body #app .v2-growth-hub{padding-block:16px}
+body #app .v2-growth-hub .v2-growth button{min-height:72px}
+body #app :is(.v2-market,.v2-invest,.v2-stock-detail) :is(button[aria-pressed=true],button.selected):focus-visible{outline-offset:2px}
+@media(max-width:900px){
+body #app :is(.v2-home,.v2-market,.v2-invest){gap:var(--qa09-section-gap)}
+body #app .v2-home>.panel{padding-block:16px!important}
+body #app .v2-home .m05-head h2,body #app .v2-market .m06-market-heading h2{font-size:20px;line-height:1.35}
+body #app .v2-home .m05-head button{min-height:44px}
+body #app .v2-home .m05-kpis>div{min-width:0}
+body #app .v2-home .m24-index-list{gap:8px}
+body #app .v2-home .m24-index-list button{background:var(--surface);border-color:var(--line);border-radius:8px;box-shadow:none}
+body #app .v2-market .m06-quick button{min-height:44px;border-radius:var(--qa09-control-radius)}
+body #app .v2-market .m06-row-main{min-height:62px}
+body.portfolio-mode #app .v2-invest .account-summary{padding-inline:0;background:var(--surface)}
+body.portfolio-mode #app .v2-invest .account-trend-fold{padding-inline:0}
+body #app .v2-invest .m12-kpis{gap:14px 12px}
+body #app .v2-stock-detail .detail-change{line-height:1.5}
+body #app .v2-stock-detail .m21-chart-caption{flex-wrap:wrap}
+}
+@media(max-width:360px){
+body #app :is(.v2-home,.v2-market,.v2-invest) :is(.m05-row-name,.m06-name) small{font-size:11px}
+body #app .v2-home .m05-head h2,body #app .v2-market .m06-market-heading h2{font-size:18px}
+}
 </style></body></html>
