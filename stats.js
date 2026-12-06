@@ -5,7 +5,7 @@ function realizedDays(s,now){let a=init(s,now);if(!a.realizedDays){a.realizedDay
 function accumulate(days,now,profit){if(!Number.isFinite(profit))return;let d=day(now),v=days[d]??={profit:0,gain:0,loss:0,count:0};v.profit+=profit;v.gain+=Math.max(0,profit);v.loss+=Math.min(0,profit);v.count++}
 function dailyRealized(s,now,n=30){let a=init(s,now),days=realizedDays(s,now),d=day(now);return Array.from({length:n},(_,i)=>{let k=d-i;return {day:k,...(days[k]||{profit:0,gain:0,loss:0,count:0}),partial:k<a.realizedCoverage}})}
 function record(s,now,id,kind,profit,notional){let a=init(s,now);if(!Number.isFinite(profit))return;let days=realizedDays(s,now);accumulate(days,now,profit);for(let k of Object.keys(days))if(+k<day(now)-365)delete days[k];a.realized+=profit;a.closed++;if(profit>0)a.wins++;else if(profit<0)a.losses++;else a.flat++;a.trades.unshift({at:now,id,kind,profit,notional});a.trades=a.trades.slice(0,200)}
-function snapshot(s,eq,now){let a=init(s,now);if(!Number.isFinite(eq))return;let d=day(now);if(!a.days[d])a.days[d]={open:eq,close:eq};else a.days[d].close=eq;let last=a.samples.at(-1);if(!last||now-last.at>=60000)a.samples.push({at:now,value:eq});else last.value=eq;a.samples=a.samples.slice(-720);for(let k of Object.keys(a.days))if(+k<d-90)delete a.days[k];achievementProgress(s,now,eq)}
+function snapshot(s,eq,now){let a=init(s,now);if(!Number.isFinite(eq))return;let d=day(now);if(!a.days[d])a.days[d]={open:eq,close:eq};else a.days[d].close=eq;let last=a.samples.at(-1);if(!last||now-last.at>=60000)a.samples.push({at:now,value:eq});else last.value=eq;a.samples=a.samples.slice(-720);for(let k of Object.keys(a.days))if(+k<d-90)delete a.days[k];achievementProgress(s,now,eq);leagueMark(s,now)}
 function metrics(s,eq,now){let a=init(s,now),d=day(now),ret=v=>Number.isFinite(v)&&v>0?(eq/v-1)*100:null;return {total:ret(s.initialCapital??20000000),daily:ret(a.days[d-1]?.close??a.days[d]?.open),weekly:ret(a.days[d-7]?.close),realized:a.realized,winrate:a.closed?a.wins/a.closed*100:null}}
 function allocation(s,byId,value){let out={};for(let p of s.positions){let x=byId(p.id);if(!x)continue;let k=p.kind!=='spot'?'증거금 포지션':({COM:'원자재',ETF:'ETF',KR:'국내 주식',US:'미국 주식'}[x.market]||'기타');out[k]=(out[k]||0)+Math.max(0,value(p,s.assets[p.id].p))}out['현금 및 예금']=Math.max(0,s.cash+(root.NineActions?.reserved(s)||0)+(s.deposit||0)+(s.orders||[]).filter(o=>o.side==='buy').reduce((n,o)=>n+o.qty*o.limit+(o.reservedFee||0),0));let total=Object.values(out).reduce((n,v)=>n+v,0);return Object.entries(out).filter(([k,v])=>v>0).map(([name,amount])=>({name,weight:amount/total*100})).sort((a,b)=>b.weight-a.weight)}
 function localRank(storage,current,eq,now){let list=[],prefix='thehan-account-';for(let i=0;i<storage.length;i++){let k=storage.key(i);if(!k?.startsWith(prefix))continue;try{let a=root.NineSafety?.decode(storage.getItem(k))??JSON.parse(storage.getItem(k)),v=a?.stats?.samples?.at(-1);if(v&&Number.isFinite(v.value))list.push({name:k.slice(prefix.length),equity:v.value,initialCapital:a.initialCapital||1e8,at:v.at})}catch{}}list=list.filter(x=>x.name!==current);if(current)list.push({name:current,equity:eq,at:now});return list.sort((a,b)=>b.equity-a.equity)}
@@ -83,5 +83,33 @@ function missionClaim(s,id,now,eq){const row=missionRows(s,now,eq).find(r=>r.id=
 root.NineMissions={rows:missionRows,visit:missionVisit,claim:missionClaim,period:missionPeriod};
 root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
 root.NineInvestor={progress:investorProgress,level:investorLevel,threshold:xpThreshold,ranks:investorRanks};
+// G04: independent practice league. No transfers to/from the primary account.
+// Seasons begin Monday midnight KST. Expired portfolios are not repriced with future quotes.
+const leagueCapital=20000000,leagueRanks=['브론즈','실버','골드','플래티넘','다이아몬드','마스터'];
+function leagueKey(now){return week(day(now))}
+function leagueEquity(l,assets){return l.cash+Object.entries(l.holdings).reduce((n,[id,h])=>{const a=assets[id],p=a?.dead?(a.terminalPrice??0):a?.p;return n+h.qty*(Number.isFinite(p)&&p>=0?p:h.lastPrice)},0)}
+function leagueView(s,now){const l=s.league;if(!l?.active)return null;return { ...l.active, expired:leagueKey(now)!==l.active.key, tier:leagueRanks[l.tier||0], history:l.history||[]}}
+function leagueMark(s,now){const l=s.league?.active;if(!l||leagueKey(now)!==l.key)return;for(const [id,h] of Object.entries(l.holdings)){const a=s.assets?.[id],p=a?.dead?(a.terminalPrice??0):a?.p;if(Number.isFinite(p)&&p>=0)h.lastPrice=p}l.lastEquity=leagueEquity(l,s.assets||{});l.markedAt=now}
+function leagueJoin(s,now){
+ const g=s.league??={version:1,tier:0,history:[],active:null},key=leagueKey(now);
+ if(g.active?.key===key)return false;
+ if(g.active){const l=g.active,rate=l.lastEquity/leagueCapital-1;
+ // Only recorded participation qualifies for promotion; stale/incomplete season cannot promote.
+ const complete=l.markedAt>=(l.key+7)*86400000-32400000-3600000&&l.trades>0;
+ const delta=complete?(rate>=.05?1:rate<=-.05?-1:0):0;
+ g.tier=Math.max(0,Math.min(5,g.tier+delta));g.history.unshift({key:l.key,rate,tier:g.tier,complete});g.history=g.history.slice(0,52);
+ }
+ g.active={key,joinedAt:now,cash:leagueCapital,holdings:{},trades:0,lastEquity:leagueCapital,markedAt:now};return true;
+}
+function leagueTrade(s,id,side,qty,now){
+ const l=s.league?.active,a=s.assets?.[id];
+ if(!l||l.key!==leagueKey(now)||!a||a.dead||a.unlisted||!Number.isSafeInteger(qty)||qty<=0||!['buy','sell'].includes(side)||!Number.isFinite(a.p)||a.p<=0)return false;
+ const price=a.p*(side==='buy'?1.0015:.9985),gross=price*qty,fee=Math.ceil(gross*.00015),h=l.holdings[id];
+ if(!Number.isFinite(gross)||gross>1e12)return false;
+ if(side==='buy'){if(gross+fee>l.cash||(!h&&Object.keys(l.holdings).length>=30))return false;l.cash-=gross+fee;l.holdings[id]={qty:(h?.qty||0)+qty,lastPrice:a.p}}
+ else{if(!h||h.qty<qty||gross<fee)return false;l.cash+=gross-fee;h.qty-=qty;if(!h.qty)delete l.holdings[id]}
+ l.trades++;leagueMark(s,now);return true;
+}
+root.NineLeague={capital:leagueCapital,ranks:leagueRanks,key:leagueKey,view:leagueView,join:leagueJoin,trade:leagueTrade,mark:leagueMark};
 root.NineStats={init,record,snapshot,metrics,allocation,localRank,dailyRealized};
 })(typeof window==='undefined'?globalThis:window);
