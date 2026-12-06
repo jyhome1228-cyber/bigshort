@@ -1,0 +1,40 @@
+name: Long horizon market balance QA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'market-balance-audit.cjs'
+      - 'strategy-audit.cjs'
+      - 'deterministic-market-*.js'
+      - '.github/workflows/long-horizon-qa.yml'
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate 365 days (30, 90 and 365 day checkpoints)
+        run: node market-balance-audit.cjs > balance-report.json && cat balance-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-balance-report
+          path: balance-report.json
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate six investment strategies
+        run: node strategy-audit.cjs > strategy-report.json && cat strategy-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: investment-strategy-report
+          path: strategy-report.json
