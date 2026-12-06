@@ -111,5 +111,22 @@ function leagueTrade(s,id,side,qty,now){
  l.trades++;leagueMark(s,now);return true;
 }
 root.NineLeague={capital:leagueCapital,ranks:leagueRanks,key:leagueKey,view:leagueView,join:leagueJoin,trade:leagueTrade,mark:leagueMark};
+// G05: cosmetic profile customization, unlocked from permanent achievements.
+const honorTitles=[['starter','첫걸음',null],['profit','수익의 달인','profit:5'],['wealth','자산 설계자','net:6'],['wins','승부사','wins:5'],['level','투자의 달인','level:5'],['days','꾸준한 투자자','days:5'],['diverse','균형의 설계자','diverse:5'],['deposit','현금의 지배자','deposit:5'],['watch','기업 탐험가','watch:5'],['dailyGain','시장의 기회','dailyGain:5'],['risk','다시 일어서는 자','risk:5']];
+const honorStyles=['선택 안 함','가치 투자','성장 투자','분산 투자','배당 투자','단기 투자','장기 투자'];
+function honorView(s){
+ const p=s.investorHonor??={version:1,title:'starter',badges:[],style:0},unlocked=s.achievements?.unlocked||{};
+ const titles=honorTitles.map(([id,name,requires])=>({id,name,requires,available:requires===null||Object.hasOwn(unlocked,requires)}));
+ const badges=achievementGroups.flatMap(([key,group,unit,targets])=>targets.map((target,i)=>({id:key+':'+(i+1),name:group+' '+(i+1),available:Object.hasOwn(unlocked,key+':'+(i+1))}))).filter(b=>b.available);
+ return {titles,badges,title:titles.find(t=>t.id===p.title&&t.available)||titles[0],selected:badges.filter(b=>(p.badges||[]).includes(b.id)).slice(0,3),style:honorStyles[p.style]||honorStyles[0],styleIndex:honorStyles[p.style]?p.style:0};
+}
+function honorSet(s,kind,value){
+ const v=honorView(s),p=s.investorHonor;
+ if(kind==='title'){if(!v.titles.some(t=>t.id===value&&t.available))return false;p.title=value;return true}
+ if(kind==='badge'){if(!v.badges.some(b=>b.id===value))return false;const ids=v.selected.map(b=>b.id);if(ids.includes(value))p.badges=ids.filter(id=>id!==value);else{if(ids.length>=3)return false;p.badges=[...ids,value]}return true}
+ if(kind==='style'){const n=Number(value);if(!Number.isInteger(n)||n<0||n>=honorStyles.length)return false;p.style=n;return true}
+ return false;
+}
+root.NineHonor={view:honorView,set:honorSet,styles:honorStyles};
 root.NineStats={init,record,snapshot,metrics,allocation,localRank,dailyRealized};
 })(typeof window==='undefined'?globalThis:window);
