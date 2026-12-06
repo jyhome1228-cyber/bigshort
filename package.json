@@ -6,7 +6,8 @@
     "start": "node server.cjs",
     "test": "node market-test.cjs",
     "test:deterministic": "node deterministic-integration-test.cjs",
-    "test:auth": "node --test auth-test.cjs"
+    "test:auth": "node --test auth-test.cjs",
+    "test:strategy": "node strategy-audit.cjs"
   },
   "engines": {
     "node": ">=20"
