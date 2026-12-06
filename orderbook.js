@@ -11,9 +11,9 @@ function quotes(a){
  const tilt=Math.max(-.4,Math.min(.4,(Number(a.bookMove)||0)*65));
  const quantity=(i,side)=>Math.max(1,Math.round((70+rng()*650)*(1+i*.065)*liquidity*(1-.45*stress)*(1+side*tilt)));
  const asks=Array.from({length:10},(_,i)=>({p:price(mid+half+i),q:quantity(i,-1)})),bids=Array.from({length:10},(_,i)=>({p:price(mid-half-i),q:quantity(i,1)})).filter(v=>v.p>0);
- const q={get ask(){return asks.find(v=>v.q>0)?.p??asks[0].p},get bid(){return bids.find(v=>v.q>0)?.p??bids[0]?.p??Math.max(t,a.p)},asks,bids};depths.set(a,{key,q});return q
+ const reserveQty=Math.max(1,Math.round(asks.reduce((n,v)=>n+v.q,0)*3));const q={get ask(){return asks.find(v=>v.q>0)?.p??asks[0].p},get bid(){return bids.find(v=>v.q>0)?.p??bids[0]?.p??Math.max(t,a.p)},asks,bids,reserve:{buy:{used:0,qty:reserveQty},sell:{used:0,qty:reserveQty}},stress};depths.set(a,{key,q});return q
 }
-// Market orders can access simulated reserve liquidity beyond the displayed ladder.
+// Market orders can access finite, progressively priced reserve liquidity beyond the displayed ladder.
 // Limit orders continue to consume only displayed eligible levels.
 function plan(a,side,qty,limit){
  const empty={legs:[],filled:0,left:0,gross:0,average:0};
@@ -22,8 +22,13 @@ function plan(a,side,qty,limit){
  let left=qty,legs=[];
  for(const v of levels){if(side==='buy'?v.p>edge:v.p<edge)break;const n=Math.min(left,Math.max(0,v.q));if(n>0){legs.push({level:v,p:v.p,qty:n});left-=n}if(!left)break}
  if(marketOrder&&left>0){
-  const fallback=side==='buy'?book.ask:book.bid,p=levels.length?levels[levels.length-1].p:fallback;
-  if(Number.isFinite(p)&&p>0){legs.push({level:null,p,qty:left,reserve:true});left=0}
+  const reserve=book.reserve[side],base=levels.at(-1)?.p??(side==='buy'?book.ask:book.bid),t=tickSize(a.p);
+  // Three finite reserve bands. Splitting orders cannot reset consumed bands within this quote.
+  for(let i=0;i<3&&left>0;i++){
+   const start=Math.floor(reserve.qty*i/3),end=Math.floor(reserve.qty*(i+1)/3),available=Math.max(0,end-Math.max(start,reserve.used)),n=Math.min(left,available);
+   const impact=(i+1)*(.0015+.0035*book.stress),raw=base*(1+(side==='buy'?impact:-impact)),p=Number((Math.max(t,side==='buy'?Math.ceil(raw/t)*t:Math.floor(raw/t)*t)).toFixed(2));
+   if(n>0&&Number.isFinite(p)&&p>0){legs.push({level:null,p,qty:n,reserve:true,reserveState:reserve});left-=n}
+  }
  }
  const filled=qty-left,gross=legs.reduce((n,v)=>n+v.p*v.qty,0);return {legs,filled,left,gross,average:filled?gross/filled:0};
 }
@@ -35,7 +40,7 @@ function maxMarketBuy(a,cash){
  while(lo<hi){const n=lo+Math.ceil((hi-lo)/2),p=plan(a,'buy',n);if(p.filled===n&&p.gross<=1e15&&p.gross+root.NineTrade.fee(p.gross)<=cash)lo=n;else hi=n-1}
  return lo;
 }
-function consume(p){for(const v of p.legs)if(v.level)v.level.q-=v.qty}
+function consume(p){for(const v of p.legs){if(v.level)v.level.q-=v.qty;else if(v.reserveState)v.reserveState.used+=v.qty}}
 function init(s){s.orders??=[];s.fills??=[];s.orderSeq??=0}
 function reserved(s,id){return (s.orders||[]).filter(o=>o.id===id&&o.side==='sell').reduce((n,o)=>n+o.qty,0)}
 function available(s,id){return s.positions.filter(p=>p.id===id&&p.kind==='spot').reduce((n,p)=>n+p.qty,0)-reserved(s,id)}
