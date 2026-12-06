@@ -69,6 +69,39 @@ function valuationPressure(fair,price,daily,score=65,distressed=false){
  const weight=(1-.85*severe)*(distressed?.15:.35+.65*health);
  return clamp(gap*.00012,-.00018,.00018)*weight;
 }
+// S02: fundamentals influence the valuation anchor, not a guaranteed stock return.
+// Cache per share metrics for one simulated minute; financial reports invalidate immediately.
+const fundamentalCache=new WeakMap();
+function fundamentalSignal(f,score=65,trajectory=0){
+ const finite=(x,d=0)=>Number.isFinite(x)?x:d;
+ const profitability=clamp(finite(f.roe)/25,-1,1);
+ const margin=clamp(finite(f.margin)/20,-1,1);
+ const leverage=clamp((finite(f.debtRatio,100)-100)/180,-.5,1);
+ const health=clamp((finite(score,65)-65)/35,-1,1);
+ const growth=clamp(finite(trajectory)*2,-1,1);
+ const quality=clamp(.25*profitability+.18*margin-.22*leverage+.20*health+.15*growth-(finite(f.net)<0?.20:0),-1,1);
+ // A blended earnings/book valuation, independent of the current traded price.
+ const multiple=clamp(15+quality*7,6,24);
+ const bookMultiple=clamp(1+quality*.65,.30,1.8);
+ const target=clamp(Math.max(0,finite(f.eps))*multiple*.65+Math.max(0,finite(f.bps))*bookMultiple*.35,1,1e12);
+ return {quality,target};
+}
+function companyFundamentals(state,b,now){
+ if(!['KR','US'].includes(b[0])||!root.ThehanFinance)return null;
+ let cache=fundamentalCache.get(state);if(!cache){cache=new Map();fundamentalCache.set(state,cache)}
+ const id=b[1],p=state.corporate?.profiles?.[id],report=p?.reports?.[0]?.at??null,shares=p?.shares,credit=state.credit?.profiles?.[id]?.score??65,trajectory=state.growthEngine?.profiles?.[id]?.trajectory??0,stage=state.crisis?.active?.[id]?.stage??null,slot=Math.floor(now/60000),old=cache.get(id);
+ if(old&&old.slot===slot&&old.report===report&&old.shares===shares&&old.credit===credit&&old.trajectory===trajectory&&old.stage===stage)return old.signal;
+ const f=root.ThehanFinance.calculate(state,b,now),signal=fundamentalSignal(f,credit,trajectory);
+ const discount=({watch:.88,warning:.70,final:.45,review:.30,recovering:.75})[stage]??1;
+ signal.target=Math.max(1,signal.target*discount);
+ cache.set(id,{slot,report,shares,credit,trajectory,stage,signal});return signal;
+}
+function fundamentalAnchor(fair,signal){
+ if(!signal)return fair;
+ // Slow adjustment prevents a report from instantly forcing the traded price to a model target.
+ const delta=clamp(Math.log(signal.target/Math.max(1,fair)),-1,1);
+ return clamp(fair*Math.exp(delta*.000045),1,1e12);
+}
 function step(state,bases,now=Date.now(),rng=Math.random){
 let e=state.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
 let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
@@ -85,6 +118,7 @@ for(const b of bases){let [market,id,name,sector]=b,a=state.assets[id];if(market
 if((root.NineActions&&!root.NineActions.tradable(state,id,now))||!session(market,now)||root.NineCycle?.blockedMarket(state,market,now)){returns[id]=0;continue}active[id]=true;let type=root.NineVolatility?.get(state,b,now)||{vol:1,beta:1,shock:1},theme=root.NineThemes?.signal(state,b)||{drift:0,vol:1,volume:1},macro=root.NineCycle?.signal(state,b)||{drift:0,vol:1,volume:1};
 let macroRelease=root.NineCalendar?root.NineCalendar.consume(state,id):0;let shock=root.ThehanEconomy?root.ThehanEconomy.consume(state,id):0;shock+=root.ThehanCorporate?root.ThehanCorporate.consume(state,id):0;shock+=root.NineCommodity?root.NineCommodity.consume(state,id):0;shock+=macroRelease;if(shock){a.eventPressure+=shock*.12*type.shock;a.fair=Math.max(1,a.fair*(1+shock*.5*type.shock))}
 a.fair=Math.max(1,a.fair*Math.exp((pr.growth+(root.NineGrowth?.bias(state,b,now)||0))*.000012+(theme.drift+macro.drift)*.10+normal(rng)*.000045));
+const fundamental=companyFundamentals(state,b,now);if(fundamental)a.fair=fundamentalAnchor(a.fair,fundamental);
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
 if(((market==='COM'&&!root.NineCommodity)||(!root.ThehanCorporate&&market!=='COM'))&&rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'투자심리와 기업가치에 영향을 줄 수 있어요.'})}
 let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market),wave=swing[market];let r=correction+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+valuationPressure(a.fair,a.p,daily,state.credit?.profiles?.[id]?.score??65,!!state.crisis?.active?.[id])+a.eventPressure;
@@ -101,5 +135,5 @@ const kr=members('KR'),us=members('US'),sets=[kr.filter(b=>hash(b[1])%3!==0),kr.
 let vix=ensureVix(state,now);let moves=[basket(kr),basket(us)].map(Math.abs),sample=(moves[0]+moves[1])/2;vix.variance=.97*vix.variance+.03*sample*sample;let stress=({normal:0,boom:0,bubble:6,stress:12,crash:28,recession:9,recovery:3})[state.cycle?.phase]||0;let target=clamp(10+Math.sqrt(vix.variance)*22000+stress,9,90);vix.level=clamp(vix.level*.96+target*.04,9,90);e.indices[5]=vix.level;e.indexPrev[5]??=20;
 if(root.NineCycle)events.push(...root.NineCycle.check(state,now));return events;
 }
-root.ThehanMarket={swingModes,drawSwing,balancePressure,valuationPressure,ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
+root.ThehanMarket={swingModes,drawSwing,balancePressure,valuationPressure,fundamentalSignal,fundamentalAnchor,ensureVix,ETF_PRODUCTS,step,profile,session,sessionInfo,day,regime,LEVS,etfMembers,etfWeight,queueNews,consumeNews,NEWS_DURATION};
 })(typeof window==='undefined'?globalThis:window);
