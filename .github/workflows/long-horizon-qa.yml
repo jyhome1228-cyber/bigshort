@@ -5,6 +5,9 @@ on:
     paths:
       - 'market-balance-audit.cjs'
       - 'strategy-audit.cjs'
+      - 'economy-balance-audit.cjs'
+      - 'bank.js'
+      - 'stats.js'
       - 'deterministic-market-*.js'
       - '.github/workflows/long-horizon-qa.yml'
 permissions:
@@ -38,3 +41,17 @@ jobs:
         with:
           name: investment-strategy-report
           path: strategy-report.json
+  economy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit banking and investor progression
+        run: node economy-balance-audit.cjs > economy-report.json && cat economy-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: economy-balance-report
+          path: economy-report.json
