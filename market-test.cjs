@@ -17,6 +17,17 @@ const vp=root.ThehanMarket.valuationPressure;
 assert.ok(vp(100,70,-.3,30,true)<vp(100,70,-.03,90,false)*.1);
 assert.ok(vp(100,70,-.3,30,true)>=0);
 assert.equal(vp(100,100,0,65,false),0);
+// S02: fundamental quality and valuation react to financial strength rather than spot price.
+const fsig=root.ThehanMarket.fundamentalSignal,anchor=root.ThehanMarket.fundamentalAnchor;
+const strong=fsig({roe:20,margin:18,debtRatio:50,net:100000,eps:10,bps:100},85,.2);
+const weak=fsig({roe:-20,margin:-10,debtRatio:250,net:-100000,eps:-10,bps:100},30,-.2);
+assert.ok(strong.quality>weak.quality);
+assert.ok(strong.target>weak.target);
+assert.ok(anchor(100,{target:200})>100&&anchor(100,{target:200})<101);
+assert.ok(anchor(100,{target:50})<100&&anchor(100,{target:50})>99);
+assert.equal(anchor(100,null),100);
+assert.ok(Number.isFinite(fsig({},NaN,NaN).target));
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 let s={cash:100000000,positions:[],orders:[],watch:[],news:[],assets:{}},bases=root.NineCatalog.create(),first=Date.UTC(2026,10,29,0),events=0,counts={};root.NineCatalog.init(s,bases);root.NineActions.init(s,first);root.NineArchive.backfill(s,bases,first);
