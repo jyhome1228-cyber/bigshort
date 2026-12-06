@@ -2314,4 +2314,32 @@ body.portfolio-mode #app .v2-invest .account-trend-fold{padding:0 16px;border-bo
 #app .v2-missions .g03-row>div{min-width:0}
 #app .g04-league .g04-summary{padding:16px;background:var(--surface-raised);border-radius:10px;overflow-wrap:anywhere}
 @media(max-width:600px){#app .v2-missions .g03-row{gap:8px}#app .v2-missions .g03-row button{min-width:76px;padding:8px}#app .g05-head{flex-wrap:wrap}#app .g04-summary>b{white-space:normal;overflow-wrap:anywhere}}
+</style><style id="qa03-mobile-geometry">
+@media(max-width:900px){
+body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) main{min-width:0;max-width:100%;box-sizing:border-box}
+body #app :is(.v2-home,.v2-market,.v2-invest,.v2-stock-detail){min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+body #app :is(.v2-home,.v2-market,.v2-invest,.v2-stock-detail)>.panel{min-width:0;max-width:100%;box-sizing:border-box}
+body #app .v2-home>.panel{margin-block:0!important;padding-block:14px!important}
+body #app .v2-market .m06-row-main{grid-template-columns:20px 32px minmax(0,1fr) minmax(0,42%);gap:6px}
+body #app .v2-home .m05-row>button:first-child{flex:1 1 0%;min-width:0;gap:6px}
+body #app .v2-home .m05-row>.watch-toggle,body #app .v2-market .m06-row>.watch-toggle{flex:0 0 44px;min-width:44px;width:44px;min-height:44px}
+body #app :is(.v2-home .m05-row-value,.v2-market .m06-quote,.v2-invest .account-quote){min-width:0;max-width:48%;flex:0 1 auto;text-align:right}
+body #app .v2-market .m06-quote{max-width:100%;width:100%}
+body #app :is(.v2-home .m05-row-value,.v2-market .m06-quote,.v2-invest .account-quote) :is(b,strong,small){font-variant-numeric:tabular-nums;max-width:100%;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.4}
+body #app .v2-home #m05Net{white-space:normal!important;overflow-wrap:anywhere;overflow-x:visible;font-size:clamp(24px,7.5vw,34px)!important}
+body #app .v2-home .m05-kpis strong{white-space:normal!important;overflow-wrap:anywhere;overflow-x:visible}
+body #app .v2-home .m24-index-list button b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,4.2vw,18px)}
+body #app .v2-invest .m12-net-head>strong{overflow-x:visible}
+body #app .v2-invest .account-tabs{max-width:100%;min-width:0}
+body #nineMobileSearchDialog .m03-search-quote{max-width:46%;min-width:0;flex:0 1 auto}
+body #nineMobileSearchDialog .m03-search-quote :is(b,small){white-space:normal!important;overflow-wrap:anywhere}
+body #app .v2-stock-detail .stock-pane-tabs button{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+body:not(.auth-page):not(.welcome-mode):not(.bankrupt-page) .mobile-nav button{min-width:0;min-height:48px}
+}
+@media(max-width:360px){
+body #app .v2-market .m06-row-main{grid-template-columns:16px 24px minmax(0,1fr) minmax(0,43%);gap:4px}
+body #app .v2-market .m06-row-main .brandicon{width:24px;height:24px}
+body #app :is(.v2-home .m05-row-value,.v2-market .m06-quote,.v2-invest .account-quote) :is(b,strong,small){font-size:11px!important}
+body #app .v2-invest .m12-kpis{gap:12px 8px}
+}
 </style></body></html>
