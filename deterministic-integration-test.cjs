@@ -25,11 +25,11 @@ const state={cash:20000000,positions:[{id:stock[1],kind:'spot',qty:3,entry:10000
 const original=JSON.stringify(state),p=a.bridge.preview(state,at);assert.ok(p.ok);assert.equal(JSON.stringify(state),original);eq(p.state.positions,state.positions);assert.equal(p.state.cash,state.cash);
 // B03: synthetic paths isolate daily reset and permanent exhaustion without market randomness.
 {
- const t=Date.UTC(2026,10,29,15),D=86400000,K=32400000,epoch=Math.floor((a.clock.EPOCH+K)/D),d=Math.floor((t+K)/D);
+ const t=Date.UTC(2026,10,29,15),D=86400000,K=32400000,epoch=Math.floor((a.c.NineDeterministicClock.EPOCH+K)/D),d=Math.floor((t+K)/D);
  const asset=['KR','B03TEST','B03 test','AI'];
  const closes=k=>k<d?100:k===d?110:k===d+1?100:100;
  const synthetic={VERSION:'D02-v1',dayAnchor:()=>100,closingAnchor:(_b,k)=>closes(k),daily(_b,k){const o=closes(k-1),c=closes(k);return {o,c,h:Math.max(o,c),l:Math.min(o,c)}},historicalMinute(_b,at){const k=Math.floor((at+K)/D);return {p:closes(k),prev:closes(k-1),active:true,volume:1000}}};
- const model=a.c.NineDeterministicProducts(a.clock,synthetic,a.market,[asset]);
+ const model=a.c.NineDeterministicProducts(a.c.NineDeterministicClock,synthetic,a.c.ThehanMarket,[asset]);
  assert.equal(model.quote('B03TEST-L5',t).p,15000);
  assert.equal(model.quote('B03TEST-S5',t).p,5000);
  assert.ok(Math.abs(model.quote('B03TEST-L5',t+D).p-8181.82)<.02);
@@ -37,7 +37,7 @@ const original=JSON.stringify(state),p=a.bridge.preview(state,at);assert.ok(p.ok
  assert.equal(model.quote('WORLD',t).p,11000);
  assert.equal(model.quote('WORLD',t+D).p,10000);
  const crash={...synthetic,daily(_b,k){const p=k<d?100:80;return {o:k<=d?100:80,c:p,h:k<=d?100:80,l:p}},historicalMinute(_b,at){const k=Math.floor((at+K)/D);return {p:k<d?100:80,prev:k<=d?100:80,active:true,volume:1000}}};
- const wiped=a.c.NineDeterministicProducts(a.clock,crash,a.market,[asset]);
+ const wiped=a.c.NineDeterministicProducts(a.c.NineDeterministicClock,crash,a.c.ThehanMarket,[asset]);
  assert.equal(wiped.quote('B03TEST-L5',t).p,0);
  assert.equal(wiped.quote('B03TEST-L5',t+D).dead,true);
  assert.equal(wiped.quote('B03TEST-L5',t+D).p,0);
