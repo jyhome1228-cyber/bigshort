@@ -64,6 +64,28 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
 
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
+// S05: observational strategy audit, using only prices available at entry.
+// Equal-weight paper baskets; no future data in selection, no assumed execution at the mid.
+const strategyAudit={dip:[],quality:[],diverse:[],leveraged:[]},pending=[];
+const auditEvery=3600000, auditHold=3600000;
+let lastAudit=-Infinity;
+function auditStrategies(now,s,bases){
+ for(let i=pending.length-1;i>=0;i--){
+  const p=pending[i];if(now<p.exitAt)continue;
+  const a=s.assets[p.id],exit=a?.dead?Math.max(0,a.terminalPrice??0):a?.p;
+  if(Number.isFinite(exit)){const net=exit===0?0:exit*(1-.0015)*(1-.00015);strategyAudit[p.kind].push(net/p.entry-1)}
+  pending.splice(i,1);
+ }
+ if(now-lastAudit<auditEvery)return;lastAudit=now;
+ const rows=bases.filter(b=>['KR','US'].includes(b[0])&&root.NineActions.tradable(s,b[1],now)&&root.ThehanMarket.session(b[0],now)).map(b=>({id:b[1],sector:b[3],p:s.assets[b[1]].p,change:s.assets[b[1]].p/s.assets[b[1]].prev-1,score:s.credit?.profiles?.[b[1]]?.score??65}));
+ const byId=(a,b)=>a.id.localeCompare(b.id),dip=rows.filter(x=>x.change<=-.10).sort((a,b)=>a.change-b.change||byId(a,b)).slice(0,5);
+ const quality=[...rows].sort((a,b)=>b.score-a.score||byId(a,b)).slice(0,5);
+ const diverse=[],sectors=new Set();for(const x of [...rows].sort(byId)){if(sectors.has(x.sector))continue;sectors.add(x.sector);diverse.push(x);if(diverse.length===5)break}
+ for(const [kind,list] of [['dip',dip],['quality',quality],['diverse',diverse],['leveraged',dip.map(x=>({...x,id:x.id+'-L5'}))]]){
+  for(const x of list){const a=s.assets[x.id];if(!a||a.dead||a.unlisted||!Number.isFinite(a.p)||a.p<=0)continue;pending.push({kind,id:x.id,entry:a.p*1.0015*1.00015,exitAt:now+auditHold})}
+ }
+}
+function summarizeAudit(values){const n=values.length;if(!n)return {samples:0};const sorted=[...values].sort((a,b)=>a-b),mean=values.reduce((a,b)=>a+b,0)/n;return {samples:n,meanPct:mean*100,winRatePct:values.filter(v=>v>0).length/n*100,lossRatePct:values.filter(v=>v<0).length/n*100,medianPct:sorted[Math.floor(n/2)]*100,worstPct:sorted[0]*100,bestPct:sorted[n-1]*100}}
 let s={cash:100000000,positions:[],orders:[],watch:[],news:[],assets:{}},bases=root.NineCatalog.create(),first=Date.UTC(2026,10,29,0),events=0,counts={};root.NineCatalog.init(s,bases);root.NineActions.init(s,first);root.NineArchive.backfill(s,bases,first);
-for(let offset=0;offset<days*86400000;offset+=stride*1000){let now=first+offset;root.NineIPO.ensure(s,bases,now);let es=root.NineActions.advance(s,bases,now,rng);es.push(...root.ThehanMarket.step(s,bases,now,rng),...root.NineGrowth.advance(s,bases,now),...root.NineCredit.advance(s,bases,now));root.NineArchive.advance(s,bases,now,es);observe(now,s);s.news.unshift(...es);s.news=s.news.slice(0,200);events+=es.length;for(let n of es){let k=(n.eventId||n.category||'other').replace(/\d+$/,'').split(':')[0];counts[k]=(counts[k]||0)+1}if(offset%(86400000)===0)assert.deepEqual(Array.from(root.NineSafety.inspect(s)),[])}
-assert.deepEqual(Array.from(root.NineSafety.inspect(s)),[]);let raw=JSON.stringify(root.NineSafety.compact(s)),packed=root.NineSafety.pack(raw);assert.equal(JSON.stringify(root.NineSafety.decode(packed)),raw);if(lastIndex&&dayStart)balance.daily.push({day:priorDay,changes:lastIndex.map((v,i)=>(v/dayStart[i]-1)*100),partial:true});console.log(JSON.stringify({days,stride,seed:seed0,modeCounts,balance,ticks:s.marketEngine.ticks,bases:bases.length,events,counts,rawChars:raw.length,packedChars:packed.length,listed:Object.values(s.actions.ipos).filter(p=>p.settled).length},null,2));
+for(let offset=0;offset<days*86400000;offset+=stride*1000){let now=first+offset;root.NineIPO.ensure(s,bases,now);let es=root.NineActions.advance(s,bases,now,rng);es.push(...root.ThehanMarket.step(s,bases,now,rng),...root.NineGrowth.advance(s,bases,now),...root.NineCredit.advance(s,bases,now));root.NineArchive.advance(s,bases,now,es);observe(now,s);auditStrategies(now,s,bases);s.news.unshift(...es);s.news=s.news.slice(0,200);events+=es.length;for(let n of es){let k=(n.eventId||n.category||'other').replace(/\d+$/,'').split(':')[0];counts[k]=(counts[k]||0)+1}if(offset%(86400000)===0)assert.deepEqual(Array.from(root.NineSafety.inspect(s)),[])}
+assert.deepEqual(Array.from(root.NineSafety.inspect(s)),[]);let raw=JSON.stringify(root.NineSafety.compact(s)),packed=root.NineSafety.pack(raw);assert.equal(JSON.stringify(root.NineSafety.decode(packed)),raw);if(lastIndex&&dayStart)balance.daily.push({day:priorDay,changes:lastIndex.map((v,i)=>(v/dayStart[i]-1)*100),partial:true});console.log(JSON.stringify({days,stride,seed:seed0,modeCounts,balance,strategyAudit:Object.fromEntries(Object.entries(strategyAudit).map(([k,v])=>[k,summarizeAudit(v)])),ticks:s.marketEngine.ticks,bases:bases.length,events,counts,rawChars:raw.length,packedChars:packed.length,listed:Object.values(s.actions.ipos).filter(p=>p.settled).length},null,2));
