@@ -7,7 +7,7 @@ function dailyRealized(s,now,n=30){let a=init(s,now),days=realizedDays(s,now),d=
 function record(s,now,id,kind,profit,notional){let a=init(s,now);if(!Number.isFinite(profit))return;let days=realizedDays(s,now);accumulate(days,now,profit);for(let k of Object.keys(days))if(+k<day(now)-365)delete days[k];a.realized+=profit;a.closed++;if(profit>0)a.wins++;else if(profit<0)a.losses++;else a.flat++;a.trades.unshift({at:now,id,kind,profit,notional});a.trades=a.trades.slice(0,200)}
 function snapshot(s,eq,now){let a=init(s,now);if(!Number.isFinite(eq))return;let d=day(now);if(!a.days[d])a.days[d]={open:eq,close:eq};else a.days[d].close=eq;let last=a.samples.at(-1);if(!last||now-last.at>=60000)a.samples.push({at:now,value:eq});else last.value=eq;a.samples=a.samples.slice(-720);for(let k of Object.keys(a.days))if(+k<d-90)delete a.days[k];achievementProgress(s,now,eq);leagueMark(s,now)}
 function metrics(s,eq,now){let a=init(s,now),d=day(now),ret=v=>Number.isFinite(v)&&v>0?(eq/v-1)*100:null;return {total:ret(s.initialCapital??20000000),daily:ret(a.days[d-1]?.close??a.days[d]?.open),weekly:ret(a.days[d-7]?.close),realized:a.realized,winrate:a.closed?a.wins/a.closed*100:null}}
-function allocation(s,byId,value){let out={};for(let p of s.positions){let x=byId(p.id);if(!x)continue;let k=p.kind!=='spot'?'증거금 포지션':({COM:'원자재',ETF:'ETF',KR:'국내 주식',US:'미국 주식'}[x.market]||'기타');out[k]=(out[k]||0)+Math.max(0,value(p,s.assets[p.id].p))}out['현금 및 예금']=Math.max(0,s.cash+(root.NineActions?.reserved(s)||0)+(s.deposit||0)+(s.orders||[]).filter(o=>o.side==='buy').reduce((n,o)=>n+o.qty*o.limit+(o.reservedFee||0),0));let total=Object.values(out).reduce((n,v)=>n+v,0);return Object.entries(out).filter(([k,v])=>v>0).map(([name,amount])=>({name,weight:amount/total*100})).sort((a,b)=>b.weight-a.weight)}
+function allocation(s,byId,value){let out={};for(let p of s.positions){let x=byId(p.id);if(!x)continue;let k=p.kind!=='spot'?'증거금 포지션':({COM:'원자재',ETF:'ETF',KR:'국내 주식',US:'미국 주식'}[x.market]||'기타');out[k]=(out[k]||0)+Math.max(0,value(p,s.assets[p.id].p))}if(root.NineEstate)out['부동산']=root.NineEstate.value(s,Date.now());out['현금 및 예금']=Math.max(0,s.cash+(root.NineActions?.reserved(s)||0)+(s.deposit||0)+(s.orders||[]).filter(o=>o.side==='buy').reduce((n,o)=>n+o.qty*o.limit+(o.reservedFee||0),0));let total=Object.values(out).reduce((n,v)=>n+v,0);return Object.entries(out).filter(([k,v])=>v>0).map(([name,amount])=>({name,weight:amount/total*100})).sort((a,b)=>b.weight-a.weight)}
 function localRank(storage,current,eq,now){let list=[],prefix='thehan-account-';for(let i=0;i<storage.length;i++){let k=storage.key(i);if(!k?.startsWith(prefix))continue;try{let a=root.NineSafety?.decode(storage.getItem(k))??JSON.parse(storage.getItem(k)),v=a?.stats?.samples?.at(-1);if(v&&Number.isFinite(v.value))list.push({name:k.slice(prefix.length),equity:v.value,initialCapital:a.initialCapital||1e8,at:v.at})}catch{}}list=list.filter(x=>x.name!==current);if(current)list.push({name:current,equity:eq,at:now});return list.sort((a,b)=>b.equity-a.equity)}
 // G01: persistent account progression. No XP for order count or unrealized intraday gains.
 const investorRanks=[[100,'전설의 투자자'],[91,'월스트리트 거물'],[71,'투자 전문가'],[51,'펀드 매니저'],[36,'자산 운용가'],[21,'전문 투자자'],[11,'개인 투자자'],[1,'초보 투자자']];
@@ -128,5 +128,26 @@ function honorSet(s,kind,value){
  return false;
 }
 root.NineHonor={view:honorView,set:honorSet,styles:honorStyles};
+// G06: fictional property market, deterministic daily prices and capped offline settlement.
+const estateCatalog=[
+ {id:'studio',name:'원룸',price:50000000,level:1,rent:.00035,cost:.00008,vacancy:.12,vol:.008},
+ {id:'office',name:'오피스텔',price:120000000,level:5,rent:.00038,cost:.00010,vacancy:.16,vol:.010},
+ {id:'apartment',name:'아파트',price:350000000,level:10,rent:.00025,cost:.00006,vacancy:.08,vol:.009},
+ {id:'retail',name:'상가',price:700000000,level:20,rent:.00045,cost:.00015,vacancy:.24,vol:.014},
+ {id:'tower',name:'빌딩',price:2000000000,level:35,rent:.00050,cost:.00018,vacancy:.20,vol:.012}
+];
+const estateBy=id=>estateCatalog.find(x=>x.id===id);
+function estateHash(id,d,salt){let h=2166136261;for(const c of id+'|'+d+'|'+salt)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296}
+function estateQuote(id,d){const x=estateBy(id);if(!x)return 0;const month=Math.floor(d/30),phase=d-month*30;const a=(estateHash(id,month,'cycle')-.5)*.20,b=(estateHash(id,month+1,'cycle')-.5)*.20;return Math.round(x.price*(1+a+(b-a)*phase/30+(estateHash(id,d,'price')-.5)*x.vol)/10000)*10000}
+function estateInit(s){return s.realEstate??={version:1,seq:0,holdings:[],income:0,expenses:0,history:[]}}
+function estateValue(s,now){return (s.realEstate?.holdings||[]).reduce((n,h)=>n+estateQuote(h.type,day(now)),0)}
+function estateSettle(s,now){const e=s.realEstate;if(!e)return 0;const d=day(now);let net=0;
+ for(const h of e.holdings){const x=estateBy(h.type);if(!x||d<=h.settledDay)continue;let rent=0,cost=0;for(let k=Math.max(h.settledDay+1,d-29);k<=d;k++){const p=estateQuote(h.type,k-1);if(estateHash(h.type+':'+h.id,k,'occupancy')>=x.vacancy)rent+=Math.round(p*x.rent);cost+=Math.round(p*x.cost)}h.settledDay=d;const payable=Math.min(cost,Math.max(0,s.cash+rent));s.cash+=rent-payable;e.income+=rent;e.expenses+=payable;h.arrears=(h.arrears||0)+cost-payable;net+=rent-payable;}
+ return net;
+}
+function estateDebt(s){return (s.realEstate?.holdings||[]).reduce((n,h)=>n+(h.arrears||0),0)}
+function estateBuy(s,id,now){const x=estateBy(id);if(!x||s.personal?.pending)return false;const e=estateInit(s),p=estateQuote(id,day(now)),fee=Math.ceil(p*.02);if(investorProgress(s,now).level<x.level||e.holdings.length>=20||!Number.isFinite(s.cash)||s.cash<p+fee)return false;s.cash-=p+fee;e.holdings.push({id:++e.seq,type:id,cost:p+fee,boughtAt:now,settledDay:day(now),arrears:0});e.history.unshift({at:now,type:'buy',name:x.name,amount:p+fee});e.history=e.history.slice(0,100);return true}
+function estateSell(s,id,now){const e=s.realEstate,h=e?.holdings.find(h=>h.id===id);if(!h||s.personal?.pending)return false;const p=estateQuote(h.type,day(now)),net=p-Math.ceil(p*.02)-(h.arrears||0);if(!Number.isFinite(net)||s.cash+net<0)return false;s.cash+=net;e.holdings=e.holdings.filter(v=>v.id!==id);e.history.unshift({at:now,type:'sell',name:estateBy(h.type).name,amount:net});e.history=e.history.slice(0,100);return true}
+root.NineEstate={catalog:estateCatalog,quote:estateQuote,day,value:estateValue,debt:estateDebt,settle:estateSettle,buy:estateBuy,sell:estateSell};
 root.NineStats={init,record,snapshot,metrics,allocation,localRank,dailyRealized};
 })(typeof window==='undefined'?globalThis:window);
