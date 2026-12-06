@@ -47,6 +47,21 @@ assert.equal(trendFor(trendState,'TEST',3000,()=>{throw Error('regime changed to
 assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTrend);
 
 
+// S04: finite market reserve, price impact and consumed liquidity within one quote.
+{
+ const asset={p:1000,prev:1000,volume:50000,history:[1000],bookSeed:123,bookAt:60000};
+ const q=root.NineBook.quotes(asset),visible=q.asks.reduce((n,v)=>n+v.q,0);
+ const total=visible+q.reserve.buy.qty;
+ const huge=root.NineBook.plan(asset,'buy',total+100);
+ assert.equal(huge.filled,total);assert.equal(huge.left,100);
+ assert.ok(huge.legs.filter(v=>v.reserve).every(v=>v.p>=q.asks.at(-1).p));
+ const account={assets:{TEST:asset},cash:1e12,positions:[],orders:[],fills:[]};
+ assert.ok(root.NineBook.market(account,'TEST','buy',total,60000).ok);
+ assert.equal(root.NineBook.plan(asset,'buy',1).filled,0);
+ assert.equal(root.NineBook.maxMarketBuy(asset,1e12),0);
+ asset.bookAt+=3000;assert.ok(root.NineBook.plan(asset,'buy',1).filled>0);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 let s={cash:100000000,positions:[],orders:[],watch:[],news:[],assets:{}},bases=root.NineCatalog.create(),first=Date.UTC(2026,10,29,0),events=0,counts={};root.NineCatalog.init(s,bases);root.NineActions.init(s,first);root.NineArchive.backfill(s,bases,first);
