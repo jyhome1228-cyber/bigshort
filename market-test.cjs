@@ -90,6 +90,22 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
  assert.equal(next.find(r=>r.id==='daily:research').claimed,false);
 }
 
+// G04: independent league funds, rollover, no duplicate join and no future repricing.
+{
+ const t=Date.UTC(2026,11,6,14,30),s={cash:123456,positions:[],assets:{A:{p:1000}}};
+ assert.equal(root.NineLeague.join(s,t),true);assert.equal(root.NineLeague.join(s,t),false);
+ assert.equal(root.NineLeague.trade(s,'A','buy',1000,t),true);
+ assert.equal(s.cash,123456);assert.equal(s.positions.length,0);
+ assert.equal(root.NineLeague.trade(s,'A','sell',1001,t),false);
+ s.assets.A.p=3000;root.NineLeague.mark(s,t+1000);
+ const last=s.league.active.lastEquity;
+ s.assets.A.p=9000;root.NineLeague.mark(s,t+3600000);
+ assert.equal(s.league.active.lastEquity,last);
+ assert.equal(root.NineLeague.join(s,t+3600000),true);
+ assert.equal(s.league.history.length,1);assert.equal(s.league.tier,1);
+ assert.equal(s.league.active.cash,20000000);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 // S05: observational strategy audit, using only prices available at entry.
