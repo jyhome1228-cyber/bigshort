@@ -68,6 +68,17 @@ const missionDefs=[
  ['weekly','days','3일 동안 투자 활동 확인',3,60,'일'],
  ['weekly','profit','완료된 하루의 순실현수익 흑자 2회',2,80,'일']
 ];
+// F02: deterministic daily challenge rotation, no cash rewards or forced trades.
+const dailyChallenges=[
+ ['research','오늘의 기업 탐방 · 기업 5곳 살펴보기',5,25,'기업'],
+ ['watch','관심 기업 점검 · 관심 종목 4곳 확인',4,25,'종목'],
+ ['cash','현금 관리 · 순자산의 20% 이상 유지',20,25,'%'],
+ ['research','시장 탐색 · 기업 7곳 살펴보기',7,30,'기업'],
+ ['watch','나의 관심 목록 · 관심 종목 5곳 확인',5,30,'종목'],
+ ['cash','안정적인 자금 관리 · 현금 비중 15% 유지',15,25,'%'],
+ ['research','새로운 투자 후보 · 기업 6곳 살펴보기',6,30,'기업']
+];
+function dailyChallenge(d){return dailyChallenges[((d%7)+7)%7]}
 const week=d=>d-((d+3)%7+7)%7;
 function missionPeriod(s,now){const d=day(now),w=week(d),m=s.missionProgress??={version:1};
  if(!m.daily||m.daily.key!==d)m.daily={key:d,seen:[],claimed:{}};
@@ -80,7 +91,8 @@ function missionVisit(s,id,now){if(typeof id!=='string'||!id)return;const m=miss
 function missionRows(s,now,eq){const m=missionPeriod(s,now),d=day(now),w=week(d),ids=new Set((s.positions||[]).filter(p=>p.kind==='spot'&&p.qty>0&&s.assets?.[p.id]&&!s.assets[p.id].dead).map(p=>p.id.replace(/-(?:L[235]|S[1235])$/,'')));
  if(!m.weekly.days.includes(d))m.weekly.days.push(d);
  const watch=new Set(s.watch||[]),positive=Object.entries(s.stats?.realizedDays||{}).filter(([k,v])=>+k>=w&&+k<d&&v.profit>0).length;
- return missionDefs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,profit:positive})[key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key]}})}
+ const [metric,title,target,xp,unit]=dailyChallenge(d),defs=[...missionDefs,['daily','challenge',title,target,xp,unit]];
+ return defs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,profit:positive})[key==='challenge'?metric:key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key],challenge:key==='challenge'}})}
 function missionClaim(s,id,now,eq){if(s.personal?.pending)return 0;const row=missionRows(s,now,eq).find(r=>r.id===id);if(!row||!row.done||row.claimed)return 0;const m=missionPeriod(s,now),key=id.split(':')[1];m[row.period].claimed[key]=true;investorProgress(s,now);s.investorProgress.xp=Math.min(xpThreshold(100),s.investorProgress.xp+row.xp);return row.xp}
 root.NineMissions={rows:missionRows,visit:missionVisit,claim:missionClaim,period:missionPeriod};
 root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
