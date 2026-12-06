@@ -10,11 +10,14 @@ window.NineFirebase={app,auth,db,valid,normalize,observe:fn=>onAuthStateChanged(
 // Isolated beta cloud save; not an authoritative financial ledger.
 const betaWriter=crypto.randomUUID();
 function betaRef(){const u=auth.currentUser;if(!u)throw Error('not-authenticated');return doc(db,'betaSavesV1',u.uid)}
+function betaIdentity(){const uid=auth.currentUser?.uid;if(!uid)throw Error('not-authenticated');return uid}
+function assertBetaIdentity(uid){if(auth.currentUser?.uid!==uid)throw Error('beta-auth-changed')}
+function validateBetaRecord(data){if(!data||typeof data.payload!=='string'||!Number.isSafeInteger(data.revision)||data.revision<0||typeof data.writer!=='string')throw Error('beta-save-invalid');return data}
 window.NineBetaCloud={
  writer:betaWriter,
- async open(){const ref=betaRef();return runTransaction(db,async tx=>{const snap=await tx.get(ref);if(snap.exists())return snap.data();const data={payload:'',revision:0,writer:betaWriter,updatedAt:serverTimestamp()};tx.set(ref,data);return {payload:'',revision:0,writer:betaWriter}})},
- async write(payload,revision){if(typeof payload!=='string'||payload.length>700000)throw Error('beta-save-size');const ref=betaRef();return runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists()||snap.data().revision!==revision)throw Error('beta-save-conflict');tx.update(ref,{payload,revision:revision+1,writer:betaWriter,updatedAt:serverTimestamp()});return revision+1})},
- observe(fn,fail){return onSnapshot(betaRef(),{includeMetadataChanges:true},snap=>{if(snap.exists()&&!snap.metadata.hasPendingWrites&&!snap.metadata.fromCache)fn(snap.data())},fail)}
+ async open(){const uid=betaIdentity(),ref=betaRef();const result=await runTransaction(db,async tx=>{assertBetaIdentity(uid);const snap=await tx.get(ref);assertBetaIdentity(uid);if(snap.exists())return validateBetaRecord(snap.data());const data={payload:'',revision:0,writer:betaWriter,updatedAt:serverTimestamp()};tx.set(ref,data);return {payload:'',revision:0,writer:betaWriter}});assertBetaIdentity(uid);return result},
+ async write(payload,revision){if(typeof payload!=='string'||new TextEncoder().encode(payload).length>700000)throw Error('beta-save-size');if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error('beta-save-invalid');const uid=betaIdentity(),ref=betaRef();const result=await runTransaction(db,async tx=>{assertBetaIdentity(uid);const snap=await tx.get(ref);assertBetaIdentity(uid);if(!snap.exists()||validateBetaRecord(snap.data()).revision!==revision)throw Error('beta-save-conflict');tx.update(ref,{payload,revision:revision+1,writer:betaWriter,updatedAt:serverTimestamp()});return revision+1});assertBetaIdentity(uid);return result},
+ observe(fn,fail){const uid=betaIdentity();return onSnapshot(betaRef(),{includeMetadataChanges:true},snap=>{if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;try{assertBetaIdentity(uid);if(!snap.exists())throw Error('beta-save-missing');fn(validateBetaRecord(snap.data()))}catch(e){fail?.(e)}},fail)}
 };
 await auth.authStateReady();
 if(auth.currentUser){const u=auth.currentUser;if(!u.displayName||!valid(u.displayName)||await alias(u.displayName)!==u.email)await signOut(auth);}
