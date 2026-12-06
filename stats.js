@@ -11,10 +11,12 @@ function allocation(s,byId,value){let out={};for(let p of s.positions){let x=byI
 function localRank(storage,current,eq,now){let list=[],prefix='thehan-account-';for(let i=0;i<storage.length;i++){let k=storage.key(i);if(!k?.startsWith(prefix))continue;try{let a=root.NineSafety?.decode(storage.getItem(k))??JSON.parse(storage.getItem(k)),v=a?.stats?.samples?.at(-1);if(v&&Number.isFinite(v.value))list.push({name:k.slice(prefix.length),equity:v.value,initialCapital:a.initialCapital||1e8,at:v.at})}catch{}}list=list.filter(x=>x.name!==current);if(current)list.push({name:current,equity:eq,at:now});return list.sort((a,b)=>b.equity-a.equity)}
 // G01: persistent account progression. No XP for order count or unrealized intraday gains.
 const investorRanks=[[100,'전설의 투자자'],[91,'월스트리트 거물'],[71,'투자 전문가'],[51,'펀드 매니저'],[36,'자산 운용가'],[21,'전문 투자자'],[11,'개인 투자자'],[1,'초보 투자자']];
-const xpThreshold=level=>100*(level-1)+5*(level-1)*(level-1);
+const legacyXPThreshold=level=>100*(level-1)+5*(level-1)*(level-1);
+const xpThreshold=level=>{const n=Math.max(0,level-1),early=Math.min(n,19),late=Math.max(0,n-19);return 60*early+4*early*early+212*late+10*late*late};
 function investorLevel(xp){let level=1;while(level<100&&xp>=xpThreshold(level+1))level++;return level}
 function investorProgress(s,now){
- const p=s.investorProgress??={version:1,xp:0,lastDay:null,profitMilestones:0,activityDays:0};
+ const p=s.investorProgress??={version:2,xp:0,lastDay:null,profitMilestones:0,activityDays:0};
+ if(p.version!==2){const xp=Math.max(0,Number.isFinite(p.xp)?p.xp:0);let level=1;while(level<100&&xp>=legacyXPThreshold(level+1))level++;const fraction=level===100?0:Math.min(1,(xp-legacyXPThreshold(level))/(legacyXPThreshold(level+1)-legacyXPThreshold(level)));p.xp=Math.max(xpThreshold(level),Math.round(xpThreshold(level)+fraction*(xpThreshold(Math.min(100,level+1))-xpThreshold(level))));p.version=2}
  const d=day(now),stats=s.stats||{},capital=Math.max(1,s.initialCapital||20000000);
  const milestones=Math.max(0,Math.floor(Math.log1p(Math.max(0,stats.realized||0)/capital)*10));
  const fresh=Math.max(0,milestones-(p.profitMilestones||0));
