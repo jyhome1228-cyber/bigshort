@@ -23,6 +23,12 @@ function select(d){
  const ids=x=>x.map(v=>v.b[1]);return {dip:ids(dip),momentum:ids(momentum),growth:ids(growth),diversified:ids(diversified),leveraged:ids(dip).map(id=>id+'-L5'),inverse:ids(momentum).map(id=>id+'-S5')};
 }
 function trade(id,entry,exit,budget){
+ const base=bases.find(v=>v[1]===id.replace(/-[LS][1235]$/,''));
+ if(!base)return {net:budget,traded:false,wiped:false};
+ // Advance to the next active market minute, bounded to one calendar day.
+ const nextActive=t=>{for(let n=0;n<1440;n++,t+=60000)if(market.session(base[0],t))return t;return null};
+ entry=nextActive(entry);exit=nextActive(exit);
+ if(entry===null||exit===null||exit<=entry)return {net:budget,traded:false,wiped:false};
  const a=products.quote(id,entry),b=products.quote(id,exit);
  if(a.dead||!a.active||!(a.p>0))return {net:budget,traded:false,wiped:false};
  const buy=a.p*(1+slippage),qty=c.NineTrade.max(budget,buy),cost=c.NineTrade.total(qty,buy);
@@ -38,5 +44,5 @@ for(let i=0;i+hold<=days;i+=hold){
   results[k].push({entry:new Date(entry).toISOString(),exit:new Date(exit).toISOString(),return:net/capital-1,positions:legs.filter(x=>x.traded).length,wiped:legs.filter(x=>x.wiped).length});
  }
 }
-function summarize(rows){const values=rows.map(x=>x.return),n=values.length,active=rows.filter(x=>x.positions>0),mean=values.reduce((a,b)=>a+b,0)/n;return {periods:n,activePeriods:active.length,positions:rows.reduce((a,b)=>a+b.positions,0),meanPct:mean*100,winRatePct:100*values.filter(x=>x>0).length/n,worstPct:Math.min(...values)*100,bestPct:Math.max(...values)*100,compoundedPct:(values.reduce((a,b)=>a*(1+b),1)-1)*100,wiped:rows.reduce((a,b)=>a+b.wiped,0)}}
+function summarize(rows){const values=rows.map(x=>x.return),n=values.length,active=rows.filter(x=>x.positions>0),mean=values.reduce((a,b)=>a+b,0)/n;return {periods:n,activePeriods:active.length,positions:rows.reduce((a,b)=>a+b.positions,0),meanPct:mean*100,winRatePct:100*values.filter(x=>x>0).length/n,activeWinRatePct:active.length?100*active.filter(x=>x.return>0).length/active.length:null,worstPct:Math.min(...values)*100,bestPct:Math.max(...values)*100,compoundedPct:(values.reduce((a,b)=>a*(1+b),1)-1)*100,wiped:rows.reduce((a,b)=>a+b.wiped,0)}}
 console.log(JSON.stringify({simulation:true,startKST:'2026-12-08',days,hold,capital,feeRate:.00015,slippagePerSide:slippage,limitations:'Paper execution at minute quote plus fixed slippage; no shared depth, taxes or real user orders. Independent equal-budget cohorts.',summary:Object.fromEntries(strategies.map(k=>[k,summarize(results[k])])),periods:results},null,2));
