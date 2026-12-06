@@ -57,6 +57,30 @@ function achievementProgress(s,now,eq){
  }));
  return {rows,done:rows.filter(r=>r.done).length,total:rows.length};
 }
+// G03: KST daily/weekly missions with bounded, idempotent XP claims.
+const missionDefs=[
+ ['daily','research','기업 3곳 살펴보기',3,20,'기업'],
+ ['daily','diverse','서로 다른 기초자산 3개 보유',3,20,'종목'],
+ ['daily','cash','순자산의 10% 이상 현금 유지',10,15,'%'],
+ ['daily','watch','관심 종목 3개 확인',3,15,'종목'],
+ ['weekly','research','기업 15곳 살펴보기',15,80,'기업'],
+ ['weekly','diverse','서로 다른 기초자산 5개 보유',5,60,'종목'],
+ ['weekly','days','3일 동안 투자 활동 확인',3,60,'일'],
+ ['weekly','profit','완료된 하루의 순실현수익 흑자 2회',2,80,'일']
+];
+const week=d=>d-((d+3)%7+7)%7;
+function missionPeriod(s,now){const d=day(now),w=week(d),m=s.missionProgress??={version:1};
+ if(!m.daily||m.daily.key!==d)m.daily={key:d,seen:[],claimed:{}};
+ if(!m.weekly||m.weekly.key!==w)m.weekly={key:w,seen:[],days:[],claimed:{}};
+ return m;
+}
+function missionVisit(s,id,now){if(typeof id!=='string'||!id)return;const m=missionPeriod(s,now);for(const p of [m.daily,m.weekly])if(p.seen.length<100&&!p.seen.includes(id))p.seen.push(id)}
+function missionRows(s,now,eq){const m=missionPeriod(s,now),d=day(now),w=week(d),ids=new Set((s.positions||[]).filter(p=>p.kind==='spot'&&p.qty>0&&s.assets?.[p.id]&&!s.assets[p.id].dead).map(p=>p.id.replace(/-(?:L[235]|S[1235])$/,'')));
+ if(!m.weekly.days.includes(d))m.weekly.days.push(d);
+ const watch=new Set(s.watch||[]),positive=Object.entries(s.stats?.realizedDays||{}).filter(([k,v])=>+k>=w&&+k<d&&v.profit>0).length;
+ return missionDefs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,profit:positive})[key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key]}})}
+function missionClaim(s,id,now,eq){const row=missionRows(s,now,eq).find(r=>r.id===id);if(!row||!row.done||row.claimed)return 0;const m=missionPeriod(s,now),key=id.split(':')[1];m[row.period].claimed[key]=true;investorProgress(s,now);s.investorProgress.xp=Math.min(xpThreshold(100),s.investorProgress.xp+row.xp);return row.xp}
+root.NineMissions={rows:missionRows,visit:missionVisit,claim:missionClaim,period:missionPeriod};
 root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
 root.NineInvestor={progress:investorProgress,level:investorLevel,threshold:xpThreshold,ranks:investorRanks};
 root.NineStats={init,record,snapshot,metrics,allocation,localRank,dailyRealized};
