@@ -62,6 +62,19 @@ assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTr
  asset.bookAt+=3000;assert.ok(root.NineBook.plan(asset,'buy',1).filled>0);
 }
 
+// G02: achievement catalog uniqueness, persistence and no duplicate rewards.
+{
+ const s={initialCapital:2e7,stats:{realized:1e6,wins:3},positions:[],watch:[],assets:{}};
+ const p=root.NineAchievements.progress(s,1000,25e6);
+ assert.equal(p.total,100);assert.equal(new Set(p.rows.map(r=>r.id)).size,100);
+ assert.ok(p.rows.find(r=>r.id==='net:2').done);
+ const old=JSON.stringify(s.achievements.unlocked);
+ s.stats.realized=0;s.stats.wins=0;
+ const q=root.NineAchievements.progress(s,2000,1e6);
+ assert.ok(q.rows.find(r=>r.id==='net:2').done);
+ assert.equal(JSON.stringify(s.achievements.unlocked),old);
+}
+
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
 // S05: observational strategy audit, using only prices available at entry.
