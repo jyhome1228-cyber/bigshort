@@ -5,7 +5,7 @@ function realizedDays(s,now){let a=init(s,now);if(!a.realizedDays){a.realizedDay
 function accumulate(days,now,profit){if(!Number.isFinite(profit))return;let d=day(now),v=days[d]??={profit:0,gain:0,loss:0,count:0};v.profit+=profit;v.gain+=Math.max(0,profit);v.loss+=Math.min(0,profit);v.count++}
 function dailyRealized(s,now,n=30){let a=init(s,now),days=realizedDays(s,now),d=day(now);return Array.from({length:n},(_,i)=>{let k=d-i;return {day:k,...(days[k]||{profit:0,gain:0,loss:0,count:0}),partial:k<a.realizedCoverage}})}
 function record(s,now,id,kind,profit,notional){let a=init(s,now);if(!Number.isFinite(profit))return;let days=realizedDays(s,now);accumulate(days,now,profit);for(let k of Object.keys(days))if(+k<day(now)-365)delete days[k];a.realized+=profit;a.closed++;if(profit>0)a.wins++;else if(profit<0)a.losses++;else a.flat++;a.trades.unshift({at:now,id,kind,profit,notional});a.trades=a.trades.slice(0,200)}
-function snapshot(s,eq,now){let a=init(s,now);if(!Number.isFinite(eq))return;let d=day(now);if(!a.days[d])a.days[d]={open:eq,close:eq};else a.days[d].close=eq;let last=a.samples.at(-1);if(!last||now-last.at>=60000)a.samples.push({at:now,value:eq});else last.value=eq;a.samples=a.samples.slice(-720);for(let k of Object.keys(a.days))if(+k<d-90)delete a.days[k];investorProgress(s,now)}
+function snapshot(s,eq,now){let a=init(s,now);if(!Number.isFinite(eq))return;let d=day(now);if(!a.days[d])a.days[d]={open:eq,close:eq};else a.days[d].close=eq;let last=a.samples.at(-1);if(!last||now-last.at>=60000)a.samples.push({at:now,value:eq});else last.value=eq;a.samples=a.samples.slice(-720);for(let k of Object.keys(a.days))if(+k<d-90)delete a.days[k];achievementProgress(s,now,eq)}
 function metrics(s,eq,now){let a=init(s,now),d=day(now),ret=v=>Number.isFinite(v)&&v>0?(eq/v-1)*100:null;return {total:ret(s.initialCapital??20000000),daily:ret(a.days[d-1]?.close??a.days[d]?.open),weekly:ret(a.days[d-7]?.close),realized:a.realized,winrate:a.closed?a.wins/a.closed*100:null}}
 function allocation(s,byId,value){let out={};for(let p of s.positions){let x=byId(p.id);if(!x)continue;let k=p.kind!=='spot'?'증거금 포지션':({COM:'원자재',ETF:'ETF',KR:'국내 주식',US:'미국 주식'}[x.market]||'기타');out[k]=(out[k]||0)+Math.max(0,value(p,s.assets[p.id].p))}out['현금 및 예금']=Math.max(0,s.cash+(root.NineActions?.reserved(s)||0)+(s.deposit||0)+(s.orders||[]).filter(o=>o.side==='buy').reduce((n,o)=>n+o.qty*o.limit+(o.reservedFee||0),0));let total=Object.values(out).reduce((n,v)=>n+v,0);return Object.entries(out).filter(([k,v])=>v>0).map(([name,amount])=>({name,weight:amount/total*100})).sort((a,b)=>b.weight-a.weight)}
 function localRank(storage,current,eq,now){let list=[],prefix='thehan-account-';for(let i=0;i<storage.length;i++){let k=storage.key(i);if(!k?.startsWith(prefix))continue;try{let a=root.NineSafety?.decode(storage.getItem(k))??JSON.parse(storage.getItem(k)),v=a?.stats?.samples?.at(-1);if(v&&Number.isFinite(v.value))list.push({name:k.slice(prefix.length),equity:v.value,initialCapital:a.initialCapital||1e8,at:v.at})}catch{}}list=list.filter(x=>x.name!==current);if(current)list.push({name:current,equity:eq,at:now});return list.sort((a,b)=>b.equity-a.equity)}
@@ -30,6 +30,34 @@ function investorProgress(s,now){
  const level=investorLevel(p.xp),start=xpThreshold(level),next=xpThreshold(Math.min(100,level+1));
  return {xp:p.xp,level,title:investorRanks.find(r=>level>=r[0])[1],progress:level===100?100:Math.floor((p.xp-start)/(next-start)*100),remaining:level===100?0:next-p.xp,activityDays:p.activityDays||0};
 }
+// G02: stable achievement IDs and permanent unlocks; no cash or XP inflation.
+const achievementGroups=[
+ ['profit','수익 기록','원',[1e5,5e5,1e6,3e6,5e6,1e7,3e7,5e7,1e8,5e8]],
+ ['net','자산 성장','원',[21e6,25e6,30e6,50e6,75e6,1e8,2e8,5e8,1e9,2e9]],
+ ['wins','수익 거래','회',[1,3,5,10,20,30,50,100,200,500]],
+ ['level','투자자 성장','레벨',[2,5,10,15,21,36,51,71,91,100]],
+ ['days','성공적인 투자일','일',[1,3,7,14,30,60,90,180,270,365]],
+ ['diverse','분산 보유','종목',[2,3,5,7,10,15,20,30,40,50]],
+ ['deposit','예금 자산','원',[1e5,5e5,1e6,3e6,5e6,1e7,3e7,5e7,1e8,5e8]],
+ ['watch','관심 기업 발굴','종목',[1,3,5,10,15,20,30,40,50,100]],
+ ['dailyGain','하루 확정 수익','원',[1e4,5e4,1e5,3e5,5e5,1e6,3e6,5e6,1e7,5e7]],
+ ['risk','손실 회복 기록','원',[1e4,5e4,1e5,3e5,5e5,1e6,3e6,5e6,1e7,5e7]]
+];
+function achievementProgress(s,now,eq){
+ const a=s.achievements??={version:1,unlocked:{},lossPeak:0,recoveryPeak:0};
+ const st=s.stats||{},p=investorProgress(s,now),realized=Number.isFinite(st.realized)?st.realized:0;
+ a.lossPeak=Math.min(a.lossPeak||0,realized);
+ if(a.lossPeak<0)a.recoveryPeak=Math.max(a.recoveryPeak||0,Math.min(-a.lossPeak,Math.max(0,realized-a.lossPeak)));
+ const ids=new Set((s.positions||[]).filter(v=>v.kind==='spot'&&v.qty>0&&s.assets?.[v.id]&&!s.assets[v.id].dead).map(v=>v.id.replace(/-(?:L[235]|S[1235])$/,'')));
+ const values={profit:realized,net:eq,wins:st.wins||0,level:p.level,days:p.activityDays,diverse:ids.size,deposit:s.deposit||0,watch:new Set((s.watch||[]).map(id=>id.replace(/-(?:L[235]|S[1235])$/,''))).size,dailyGain:Math.max(0,...Object.values(st.realizedDays||{}).map(x=>x.profit||0)),risk:a.recoveryPeak||0};
+ const rows=achievementGroups.flatMap(([key,group,unit,targets])=>targets.map((target,i)=>{
+ const id=key+':'+(i+1),value=Math.max(0,Number.isFinite(values[key])?values[key]:0);
+ if(value>=target&&!Object.hasOwn(a.unlocked,id))a.unlocked[id]=now;
+ return {id,key,group,unit,target,value,done:Object.hasOwn(a.unlocked,id)};
+ }));
+ return {rows,done:rows.filter(r=>r.done).length,total:rows.length};
+}
+root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
 root.NineInvestor={progress:investorProgress,level:investorLevel,threshold:xpThreshold,ranks:investorRanks};
 root.NineStats={init,record,snapshot,metrics,allocation,localRank,dailyRealized};
 })(typeof window==='undefined'?globalThis:window);
