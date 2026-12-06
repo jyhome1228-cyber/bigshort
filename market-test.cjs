@@ -27,6 +27,25 @@ assert.ok(anchor(100,{target:200})>100&&anchor(100,{target:200})<101);
 assert.ok(anchor(100,{target:50})<100&&anchor(100,{target:50})>99);
 assert.equal(anchor(100,null),100);
 assert.ok(Number.isFinite(fsig({},NaN,NaN).target));
+// S03: company regimes persist across ticks and can point in either direction.
+const trendModes=root.ThehanMarket.companyTrends,drawTrend=root.ThehanMarket.drawCompanyTrend,trendFor=root.ThehanMarket.companyTrend;
+assert.ok(Math.abs(trendModes.reduce((n,m)=>n+m.weight,0)-1)<1e-10);
+const neutralCounts={},qualityCounts={},distressCounts={};
+for(let i=0;i<6000;i++){
+ for(const [q,d,counts] of [[0,false,neutralCounts],[1,false,qualityCounts],[-1,true,distressCounts]]){
+  const t=drawTrend(rng,0,q,d);counts[t.name]=(counts[t.name]||0)+1;
+  assert.ok(t.until>=3600000&&t.until<=24*3600000&&Math.abs(t.drift)<=.000042&&Number.isFinite(t.vol));
+ }
+}
+const rising=c=>(c.accumulation||0)+(c.expansion||0);
+const falling=c=>(c.distribution||0)+(c.contraction||0)+(c.stress||0);
+assert.ok(rising(qualityCounts)>rising(neutralCounts));
+assert.ok(falling(distressCounts)>falling(neutralCounts));
+assert.ok(rising(distressCounts)>0&&falling(qualityCounts)>0);
+let trendState={},firstTrend=trendFor(trendState,'TEST',0,rng,0,false);
+assert.equal(trendFor(trendState,'TEST',3000,()=>{throw Error('regime changed too early')},0,false),firstTrend);
+assert.notEqual(trendFor(trendState,'TEST',firstTrend.until,rng,0,false),firstTrend);
+
 
 seed=seed0;
 const balance={daily:[],upTicks:0,downTicks:0,flatTicks:0,peak:[],trough:[],maxDrawdown:[],largeIndexDays:0};let priorDay=null,lastIndex=null,dayStart=null;const observe=(now,s)=>{const e=s.marketEngine,day=root.ThehanMarket.day(now),values=Array.from({length:5},(_,i)=>e.indices[i]);assert.ok(values.every(v=>Number.isFinite(v)&&v>0));assert.ok(e.indices[5]>=9&&e.indices[5]<=90);if(priorDay!==null&&priorDay!==day){const changes=lastIndex.map((v,i)=>(v/dayStart[i]-1)*100);balance.daily.push({day:priorDay,changes});balance.largeIndexDays+=changes.filter(v=>Math.abs(v)>5).length;dayStart=null}if(!dayStart)dayStart=Array.from({length:5},(_,i)=>e.indexPrev[i]||values[i]);if(lastIndex){for(let i=0;i<5;i++){if(values[i]>lastIndex[i])balance.upTicks++;else if(values[i]<lastIndex[i])balance.downTicks++;else balance.flatTicks++}}for(let i=0;i<5;i++){balance.peak[i]=Math.max(balance.peak[i]||0,values[i]);balance.trough[i]=Math.min(balance.trough[i]||Infinity,values[i]);balance.maxDrawdown[i]=Math.max(balance.maxDrawdown[i]||0,1-values[i]/balance.peak[i])}lastIndex=values;priorDay=day};
