@@ -160,8 +160,15 @@ function estateHash(id,d,salt){let h=2166136261;for(const c of id+'|'+d+'|'+salt
 function estateQuote(id,d){const x=estateBy(id);if(!x)return 0;const month=Math.floor(d/30),phase=d-month*30;const a=(estateHash(id,month,'cycle')-.5)*.20,b=(estateHash(id,month+1,'cycle')-.5)*.20;return Math.round(x.price*(1+a+(b-a)*phase/30+(estateHash(id,d,'price')-.5)*x.vol)/10000)*10000}
 function estateInit(s){return s.realEstate??={version:1,seq:0,holdings:[],income:0,expenses:0,history:[]}}
 function estateValue(s,now){return (s.realEstate?.holdings||[]).reduce((n,h)=>n+estateQuote(h.type,day(now)),0)}
-function estateSettle(s,now){const e=s.realEstate;if(!e)return 0;const d=day(now);let net=0;
- for(const h of e.holdings){const x=estateBy(h.type);if(!x||d<=h.settledDay)continue;let rent=0,cost=0;for(let k=Math.max(h.settledDay+1,d-29);k<=d;k++){const p=estateQuote(h.type,k-1);if(estateHash(h.type+':'+h.id,k,'occupancy')>=x.vacancy)rent+=Math.round(p*x.rent);cost+=Math.round(p*x.cost)}h.settledDay=d;const payable=Math.min(cost,Math.max(0,s.cash+rent));s.cash+=rent-payable;e.income+=rent;e.expenses+=payable;h.arrears=(h.arrears||0)+cost-payable;net+=rent-payable;}
+// E06: settle each day in chronological order; recover overdue maintenance from available cash.
+function estateOccupancy(id,d){let h=Math.floor(estateHash(id,d,'occupancy')*4294967296)>>>0;h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return ((h^(h>>>16))>>>0)/4294967296}
+function estateSettle(s,now){const e=s.realEstate;if(!e||!Number.isFinite(s.cash))return 0;const d=day(now);let net=0;
+ for(let k=d-29;k<=d;k++){
+  const due=[];
+  for(const h of e.holdings){const x=estateBy(h.type);if(!x||k<=h.settledDay)continue;const p=estateQuote(h.type,k-1),rent=estateOccupancy(h.type+':'+h.id,k)>=x.vacancy?Math.round(p*x.rent):0,cost=Math.round(p*x.cost);
+   s.cash+=rent;e.income+=rent;net+=rent;h.arrears=(h.arrears||0)+cost;h.settledDay=k;due.push(h);}
+  for(const h of due){const payable=Math.min(h.arrears,Math.max(0,s.cash));s.cash-=payable;e.expenses+=payable;h.arrears-=payable;net-=payable;}
+ }
  return net;
 }
 function estateDebt(s){return (s.realEstate?.holdings||[]).reduce((n,h)=>n+(h.arrears||0),0)}
