@@ -68,6 +68,8 @@ const missionDefs=[
  ['weekly','research','기업 15곳 살펴보기',15,80,'기업'],
  ['weekly','diverse','서로 다른 기초자산 5개 보유',5,60,'종목'],
  ['weekly','days','3일 동안 투자 활동 확인',3,60,'일'],
+ ['weekly','consistent','5일 동안 기업 분석하기',5,100,'일'],
+ ['weekly','balancedDays','3일 동안 현금 비중 15% 이상 유지하며 기업 분석',3,90,'일'],
  ['weekly','profit','완료된 하루의 순실현수익 흑자 2회',2,80,'일']
 ];
 // F02: deterministic daily challenge rotation, no cash rewards or forced trades.
@@ -88,15 +90,15 @@ function missionPeriod(s,now){const d=day(now),w=week(d),m=s.missionProgress??={
  if(!m.daily||m.daily.key!==d)m.daily={key:d,seen:[],claimed:{}};
  m.daily.seen=Array.isArray(m.daily.seen)?m.daily.seen:[];m.daily.claimed??={};
  if(!m.weekly||m.weekly.key!==w)m.weekly={key:w,seen:[],days:[],claimed:{}};
- m.weekly.seen=Array.isArray(m.weekly.seen)?m.weekly.seen:[];m.weekly.days=Array.isArray(m.weekly.days)?m.weekly.days:[];m.weekly.claimed??={};
+ m.weekly.seen=Array.isArray(m.weekly.seen)?m.weekly.seen:[];m.weekly.days=Array.isArray(m.weekly.days)?m.weekly.days:[];m.weekly.claimed??={};m.weekly.researchDays=Array.isArray(m.weekly.researchDays)?m.weekly.researchDays.filter(k=>Number.isInteger(k)&&k>=w&&k<=d):[];m.weekly.balancedDays=Array.isArray(m.weekly.balancedDays)?m.weekly.balancedDays.filter(k=>Number.isInteger(k)&&k>=w&&k<=d):[];
  return m;
 }
-function missionVisit(s,id,now){if(typeof id!=='string'||!id)return;const m=missionPeriod(s,now);for(const p of [m.daily,m.weekly])if(p.seen.length<100&&!p.seen.includes(id))p.seen.push(id)}
+function missionVisit(s,id,now){if(typeof id!=='string'||!id)return;const m=missionPeriod(s,now);for(const p of [m.daily,m.weekly])if(p.seen.length<100&&!p.seen.includes(id))p.seen.push(id);const d=day(now);if(!m.weekly.researchDays.includes(d))m.weekly.researchDays.push(d)}
 function missionRows(s,now,eq){const m=missionPeriod(s,now),d=day(now),w=week(d),ids=new Set((s.positions||[]).filter(p=>p.kind==='spot'&&p.qty>0&&s.assets?.[p.id]&&!s.assets[p.id].dead).map(p=>p.id.replace(/-(?:L[235]|S[1235])$/,'')));
- if(!m.weekly.days.includes(d))m.weekly.days.push(d);
+ if(!m.weekly.days.includes(d))m.weekly.days.push(d);if(m.weekly.researchDays.includes(d)&&eq>0&&Math.max(0,s.cash||0)/eq>=.15&&!m.weekly.balancedDays.includes(d))m.weekly.balancedDays.push(d);
  const watch=new Set(s.watch||[]),positive=Object.entries(s.stats?.realizedDays||{}).filter(([k,v])=>+k>=w&&+k<d&&v.profit>0).length;
  const [metric,title,target,xp,unit]=dailyChallenge(d),[seasonTitle,seasonMetric,seasonTarget,seasonXP,seasonUnit]=seasonTheme(w),defs=[...missionDefs,['daily','challenge',title,target,xp,unit],['weekly','season',seasonTitle,seasonTarget,seasonXP,seasonUnit]];
- return defs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,profit:positive})[key==='challenge'?metric:key==='season'?seasonMetric:key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key],challenge:key==='challenge',season:key==='season'}})}
+ return defs.map(([period,key,title,target,xp,unit])=>{const p=m[period],value=({research:p.seen.length,diverse:ids.size,cash:eq>0?Math.floor(Math.max(0,s.cash||0)/eq*100):0,watch:p.seen.filter(id=>watch.has(id)).length,days:m.weekly.days.length,consistent:m.weekly.researchDays.length,balancedDays:m.weekly.balancedDays.length,profit:positive})[key==='challenge'?metric:key==='season'?seasonMetric:key]||0;return {id:period+':'+key,period,title,target,xp,unit,value,done:value>=target,claimed:!!p.claimed[key],challenge:key==='challenge',season:key==='season'}})}
 function missionClaim(s,id,now,eq){if(s.personal?.pending)return 0;const row=missionRows(s,now,eq).find(r=>r.id===id);if(!row||!row.done||row.claimed)return 0;const m=missionPeriod(s,now),key=id.split(':')[1];m[row.period].claimed[key]=true;investorProgress(s,now);s.investorProgress.xp=Math.min(xpThreshold(100),s.investorProgress.xp+row.xp);return row.xp}
 root.NineMissions={rows:missionRows,visit:missionVisit,claim:missionClaim,period:missionPeriod};
 root.NineAchievements={progress:achievementProgress,groups:achievementGroups};
