@@ -54,19 +54,19 @@ function drawSwing(rng,now,market){
  const minutes=mode.name==='stress'?8+rng()*17:12+rng()*48;
  return {version:2,name:mode.name,direction:mode.direction,strength:mode.strength*(.7+rng()*.6)*(market==='COM'?.65:1),vol:mode.vol,until:now+minutes*60000};
 }
-function balancePressure(stockDaily,indexDaily,market){
+function balancePressure(stockDaily,indexDaily,market,stress=0){
  const deadband=market==='COM'?.035:.025,excess=Math.sign(indexDaily)*Math.max(0,Math.abs(indexDaily)-deadband);
  // Extreme moves are not automatic mean-reversion signals.
  const magnitude=Math.abs(stockDaily),fade=1-clamp((magnitude-.08)/.14,0,1);
- return -clamp(stockDaily*.00035,-.00006,.00006)*fade-clamp(excess*.004,-.00016,.00016);
+ return -clamp(stockDaily*.00035,-.00006,.00006)*fade*(1-clamp(stress,0,1))-clamp(excess*.004,-.00016,.00016);
 }
 
 // S01: weaken the old valuation anchor when a company is distressed or sharply repriced.
-function valuationPressure(fair,price,daily,score=65,distressed=false){
+function valuationPressure(fair,price,daily,score=65,distressed=false,stress=0){
  const gap=Math.log(Math.max(.01,fair)/Math.max(.01,price));
  const severe=clamp((Math.abs(daily)-.08)/.14,0,1);
  const health=clamp((score-25)/40,0,1);
- const weight=(1-.85*severe)*(distressed?.15:.35+.65*health);
+ const weight=(1-.85*Math.max(severe,clamp(stress,0,1)))*(distressed?.15:.35+.65*health);
  return clamp(gap*.00012,-.00018,.00018)*weight;
 }
 // S02: fundamentals influence the valuation anchor, not a guaranteed stock return.
@@ -126,7 +126,7 @@ function companyTrend(e,id,now,rng,quality,distressed){
 }
 function step(state,bases,now=Date.now(),rng=Math.random){
 let e=state.marketEngine??={day:day(now),ticks:0,regime:0,markets:{KR:0,US:0,COM:0},sectors:{},indices:{},indexPrev:{}};
-let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
+let d=day(now);if(e.day!==d){for(const a of Object.values(state.assets)){const loss=a.prev>0&&a.p>0?Math.max(0,-Math.log(a.p/a.prev)):0;a.repriceStress=Math.max(clamp((loss-.08)/.22,0,1),clamp((a.repriceStress||0)*Math.pow(.55,Math.max(1,d-e.day)),0,1));a.prev=a.p;a.volume=0;if(a.dead)a.prev=Math.max(.01,a.p)}e.indexPrev={...e.indices};e.day=d}
 e.ticks++;if(!root.NineCycle&&e.ticks%400===0&&rng()<.23)e.regime=Math.floor(rng()*regime.length);
 let reg=root.NineCycle?regime[0]:(regime[e.regime]||regime[0]),global=normal(rng)*.00011;
 for(const m of ['KR','US','COM'])e.markets[m]=.78*(e.markets[m]||0)+normal(rng)*.00009+global*.18;
@@ -144,7 +144,7 @@ const fundamental=companyFundamentals(state,b,now);if(fundamental)a.fair=fundame
 a.flow=clamp(a.flow*.84+normal(rng)*.12,-2,2);a.eventPressure*=.91;
 if(((market==='COM'&&!root.NineCommodity)||(!root.ThehanCorporate&&market!=='COM'))&&rng()<.00012){let choices=market==='COM'?[['신규 산지 발견',-.018],['공급 차질 발생',.022]]:[['신규 공급 계약 발표',.018],['대표이사 사임설',-.023],['실적 전망 상향',.015],['회계 조사 착수',-.032]];let q=choices[Math.floor(rng()*choices.length)],impact=q[1]*(.6+rng()*.8);a.eventPressure+=impact*.12;a.fair=Math.max(1,a.fair*(1+impact*.45));events.push({id,title:name+' · '+q[0],time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),body:'투자심리와 기업가치에 영향을 줄 수 있어요.'})}
 const trend=['KR','US'].includes(market)?companyTrend(e,id,now,rng,fundamental?.quality??0,!!state.crisis?.active?.[id]):null;
-let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market),wave=swing[market];let r=correction+(trend?.drift||0)+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)*(trend?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+valuationPressure(a.fair,a.p,daily,state.credit?.profiles?.[id]?.score??65,!!state.crisis?.active?.[id])+a.eventPressure;
+let daily=Math.log(a.p/Math.max(.01,a.prev)),correction=balancePressure(daily,indexDaily(market),market,a.repriceStress||0),wave=swing[market];let r=correction+(trend?.drift||0)+(wave?wave.direction*wave.strength:0)+reg.drift*pr.beta+global*pr.beta*type.beta+e.markets[market]*.45*type.beta+e.sectors[sector]*.55*type.beta+normal(rng)*.00043*pr.vol*reg.vol*type.vol*theme.vol*macro.vol*(wave?.vol||1)*(trend?.vol||1)+theme.drift*.45+macro.drift*.35+a.momentum*.13+a.flow*.00013+valuationPressure(a.fair,a.p,daily,state.credit?.profiles?.[id]?.score??65,!!state.crisis?.active?.[id],a.repriceStress||0)+a.eventPressure;
 if(market==='COM'&&root.NineCommodity)r+=root.NineCommodity.pressure(state,id,now);if(rng()<.000025)r+=normal(rng)*.009*pr.vol;
 r=clamp(r+macroRelease*.65,-.045,.045);let crisis=root.NineCrisis?.consume(state,id,now)||0;if(crisis){r+=crisis;a.fair=clamp(a.fair*Math.exp(crisis),1,1e12)}let major=root.NineMajor?.consume(state,id)||0;if(major){r+=major;a.fair=clamp(a.fair*Math.exp(major),1,1e12)}let speculative=root.NineSpeculation?.consume(state,id,now)||0;if(speculative){r+=speculative;a.fair=clamp(a.fair*Math.exp(speculative*.25),1,1e12)}let impulse=root.NineVolatility?.impulse(type,rng);if(impulse){events.push(root.NineVolatility.log(state,b,type,impulse,now));r+=Math.log1p(impulse.amount)}let news=consumeNews(state,id);r+=news.drift;if(news.drift)a.fair=clamp(a.fair*Math.exp(news.drift*.35),1,1e12);let earnings=root.ThehanCorporate?.earningsImpact?.(state,b,now)||{drift:0,volume:1};r+=earnings.drift;if(earnings.drift)a.fair=clamp(a.fair*Math.exp(earnings.drift*.65),1,1e12);let old=a.p,div=root.NineBank&&root.ThehanFinance?root.NineBank.dividend(state,b,now,root.ThehanFinance.calculate):null;if(div){a.fair=Math.max(1,a.fair-div.per);events.push({id,category:'배당',title:name+' · 배당금 지급 및 배당락',body:'주당 '+div.per+'원의 배당금이 확정됐어요.',timestamp:now,time:new Date(now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})})}let p=clamp(old*Math.exp(r)-(div?div.per:0),1,1e12);a.momentum=p/old-1;a.short=clamp((a.short||0)+normal(rng)*.025-a.momentum*6,0,60);update(a,p,Math.round((30+rng()*180)*pr.vol*(1+Math.abs(r)*140)*(root.NineSpeculation?.volumeFactor(state,id)||1)*theme.volume*macro.volume*earnings.volume*news.volume));returns[id]=p/old-1;
 }
