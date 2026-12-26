@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Sitemap: https://ninestock.cloud/sitemap.xml
+
+# Search crawlers including OAI-SearchBot inherit the public access rules unless separately configured.

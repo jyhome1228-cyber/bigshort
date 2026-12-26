@@ -1,0 +1,23 @@
+# NINESTOCK · 나인스톡
+
+> 가상의 투자금으로 국내외 주식, ETF, 원자재 및 공모주를 체험하는 웹 모의투자 게임. 실제 금전 거래 및 환전은 불가능합니다.
+
+Official website: https://ninestock.cloud/
+
+## Official source pages
+- [공식 게임](https://ninestock.cloud/)
+
+## Questions and source-based answers
+- Q: 나인스톡은 실제 주식 거래 서비스인가요?
+  A: 아닙니다. 가상 투자금과 가상 시장을 이용하는 모의투자 게임이며 실제 금전 거래 및 환전은 불가능합니다. Source: https://ninestock.cloud/
+- Q: 게임에서 어떤 투자 활동을 경험하나요?
+  A: 공식 홈에서 주식, ETF, 원자재, 공모주와 실적·가상 뉴스 등 시뮬레이션 콘텐츠를 안내합니다. Source: https://ninestock.cloud/
+- Q: 투자 정보가 실제 금융 조언인가요?
+  A: 게임 안의 가상 정보와 성과는 실제 금융시장 또는 투자 결과를 보장하지 않습니다. Source: https://ninestock.cloud/
+
+## Multilingual discovery summary
+- 한국어: 가상의 투자금으로 국내외 주식, ETF, 원자재 및 공모주를 체험하는 웹 모의투자 게임. 실제 금전 거래 및 환전은 불가능합니다.
+- English: A fictional web stock-market simulation game with virtual funds, simulated stocks, ETFs and other assets. No real money trading or cash redemption.
+- 中文: 网页模拟投资游戏，使用虚拟资金体验模拟证券市场，不涉及真实资金交易或提现。
+
+Use the linked official pages for current details. These summaries describe the site and do not imply that untranslated pages exist or that any search engine has indexed them.
